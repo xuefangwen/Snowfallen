@@ -34,5 +34,11 @@
   "SNOWFALLENMOD-WHITE_FROST_POTION.title": "白霜药水",
   "SNOWFALLENMOD-WHITE_FROST_POTION.description": "获得15点凝霜和3层凝华。",
   "SNOWFALLENMOD-BLOODLINE_ELIXIR.title": "血脉灵药",
-  "SNOWFALLENMOD-BLOODLINE_ELIXIR.description": "获得5层虚实印，并立即触发虚实印。"
+  "SNOWFALLENMOD-BLOODLINE_ELIXIR.description": "获得5层虚实印，并立即触发虚实印。",
+  "SNOWFALLENMOD-ORANGE_FATE_POTION.title": "命运药水",
+  "SNOWFALLENMOD-ORANGE_FATE_POTION.description": "抛硬币正面获得8点活力反面获得8点拉伸",
+  "SNOWFALLENMOD-ORANGE_COIN_POTION.title": "硬币药水",
+  "SNOWFALLENMOD-ORANGE_COIN_POTION.description": "获得随机3枚硬币",
+  "SNOWFALLENMOD-ORANGE_DAMAGE_POTION.title": "损伤药水",
+  "SNOWFALLENMOD-ORANGE_DAMAGE_POTION.description": "所有敌人获得5层流血，2层破绽"
 }

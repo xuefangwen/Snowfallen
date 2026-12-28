@@ -1,3 +1,5 @@
+#pragma warning disable STS001 // The upstream analyzer derives keys from class names and does not honor BaseLib CustomID.
+// Explicit IDs are checked against cards.json by tools/validate_card_ids.py.
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Commands.Builders;
 using MegaCrit.Sts2.Core.Entities.Cards;
@@ -14,6 +16,7 @@ using SnowfallenMod.SnowfallenCode.Powers;
 
 namespace SnowfallenMod.SnowfallenCode.Cards;
 
+[BaseLib.Utils.Attributes.CustomID("SNOWFALLENMOD-XUE_FANG_YU_JIN")]
 public class Ember() : SnowfallenCard(
     0,
     CardType.Attack,
@@ -71,6 +74,13 @@ public class Ember() : SnowfallenCard(
     }
 
     public override bool CanBeGeneratedInCombat => false;
+
+    protected override void AddExtraArgsToDescription(MegaCrit.Sts2.Core.Localization.LocString description)
+    {
+        base.AddExtraArgsToDescription(description);
+        // 原版在取Description后还会注入DynamicVars，必须在此阶段覆盖实际成长量。
+        SnowfallenMod.SnowfallenCode.Patches.CardUpgradeDescriptionPatch.ApplyDiscardGrowthArgs(description, this);
+    }
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
@@ -180,9 +190,7 @@ public class Ember() : SnowfallenCard(
         // Kingly Punch keeps its combat-long growth directly on the card
         // instance. Ember follows the same model: every real transition into
         // Discard immediately and permanently increases this card's damage.
-        AddPermanentDamageBonus(
-            DynamicVars["Growth"].BaseValue +
-            tracker.GlobalPlayGrowthBonus);
+        AddPermanentDamageBonus(EmberMechanics.DiscardGrowth(this));
 
         // Fusion is intentionally not started from this pile-change callback.
         // At the end of the owner's turn the tracker lets the player select a
@@ -466,3 +474,5 @@ public class Ember() : SnowfallenCard(
 }
 
 
+
+#pragma warning restore STS001

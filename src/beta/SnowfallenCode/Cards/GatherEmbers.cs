@@ -1,3 +1,5 @@
+#pragma warning disable STS001 // The upstream analyzer derives keys from class names and does not honor BaseLib CustomID.
+// Explicit IDs are checked against cards.json by tools/validate_card_ids.py.
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
@@ -9,6 +11,7 @@ using SnowfallenMod.SnowfallenCode.Powers;
 
 namespace SnowfallenMod.SnowfallenCode.Cards;
 
+[BaseLib.Utils.Attributes.CustomID("SNOWFALLENMOD-XUE_FANG_YE_YAN")]
 public class GatherEmbers() : SnowfallenCard(
     2,
     CardType.Attack,
@@ -16,36 +19,30 @@ public class GatherEmbers() : SnowfallenCard(
     TargetType.AllEnemies)
 {
     protected override IEnumerable<IHoverTip> ExtraHoverTips =>
-    [
-        HoverTipFactory.FromPower<VulnerablePower>()
-    ];
-
+        [HoverTipFactory.FromPower<WaterBreathPower>()];
     protected override IEnumerable<DynamicVar> CanonicalVars =>
-    [
-        new DamageVar(13m, ValueProp.Move),
-        new PowerVar<VulnerablePower>(1m)
-    ];
+        [new DamageVar(13m, ValueProp.Move), new PowerVar<WaterBreathPower>(4m), new IntVar("GrowthBonus", 1m)];
 
-    protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
+    protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
-        await DamageCmd.Attack(DynamicVars.Damage.BaseValue)
-            .FromCard(this, cardPlay)
-            .TargetingAllOpponents(CombatState)
-            .WithHitFx("vfx/vfx_attack_slash", null, "slash_attack.mp3")
-            .Execute(choiceContext);
-        await PowerCmd.Apply<GatherEmbersPower>(
-            choiceContext,
-            Owner.Creature,
-            DynamicVars.Vulnerable.BaseValue,
-            Owner.Creature,
-            this);
+        await DamageCmd.Attack(DynamicVars.Damage.BaseValue).FromCard(this, play)
+            .TargetingAllOpponents(CombatState).WithHitFx("vfx/vfx_attack_slash", null, "slash_attack.mp3")
+            .Execute(context);
+        if (Owner.Creature.IsDead || MegaCrit.Sts2.Core.Combat.CombatManager.Instance.IsOverOrEnding) return;
+        var tracker = Owner.Creature.Powers.OfType<EmberTrackerPower>().FirstOrDefault();
+        if (tracker?.GatherGrowthApplications >= 2) return;
+        decimal required = DynamicVars["WaterBreathPower"].BaseValue;
+        if ((Owner.Creature.Powers.OfType<WaterBreathPower>().FirstOrDefault()?.Amount ?? 0m) < required) return;
+        tracker ??= await SnowfallenMod.SnowfallenCode.Mechanics.EmberMechanics.EnsureTracker(context, Owner, CombatState, this);
+        decimal consumed = await SnowfallenMod.SnowfallenCode.Mechanics.WaterBreathMechanics.Consume(context, Owner.Creature, required, this);
+        if (consumed >= required) tracker.TryAddGatherGrowth(DynamicVars["GrowthBonus"].IntValue);
     }
 
     protected override void OnUpgrade()
     {
-        DynamicVars.Damage.UpgradeValueBy(4m);
-        DynamicVars.Vulnerable.UpgradeValueBy(1m);
+        DynamicVars.Damage.UpgradeValueBy(5m);
+        DynamicVars["GrowthBonus"].UpgradeValueBy(1m);
     }
 }
 
-
+#pragma warning restore STS001

@@ -1,3 +1,5 @@
+#pragma warning disable STS001 // The upstream analyzer derives keys from class names and does not honor BaseLib CustomID.
+// Explicit IDs are checked against cards.json by tools/validate_card_ids.py.
 using MegaCrit.Sts2.Core.CardSelection;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
@@ -18,6 +20,7 @@ using SnowfallenMod.SnowfallenCode.Powers;
 
 namespace SnowfallenMod.DongmingCode.Cards;
 
+[BaseLib.Utils.Attributes.CustomID("SNOWFALLENMOD-DONG_MING_CHU_E")]
 public class ChuE() : DongmingCard(2, CardType.Power, CardRarity.Rare, TargetType.Self)
 {
     protected override IEnumerable<IHoverTip> ExtraHoverTips =>
@@ -47,14 +50,25 @@ public abstract class DongmingExclusiveCurse(
     MoonPhaseCard(cost, CardType.Curse, CardRarity.Curse, target, MoonPhase.Dark)
 {
     protected override bool ShowOtherPhaseInHoverTipOnly => true;
-    public override int MaxUpgradeLevel => 0;
+    public override int MaxUpgradeLevel => FlipUpgradeMechanics.MaxCombatUpgradeLevel(this);
+    protected decimal BrightValue(decimal normal, decimal upgraded) => CurrentMoonPhase == MoonPhase.Bright ? FlipUpgradeMechanics.Value(this,normal,upgraded) : normal;
+    protected override void OnUpgrade() => FlipUpgradeMechanics.Get(this).Enhanced = true;
+    protected override string BrightDescriptionKey => base.BrightDescriptionKey + (FlipUpgradeMechanics.Enhanced(this) ? ".upgraded" : "");
+    public override bool TryModifyEnergyCostInCombat(CardModel card, decimal originalCost, out decimal modifiedCost)
+    {
+        modifiedCost=originalCost;
+        if(ReferenceEquals(card,this) && this is LunHui && CurrentMoonPhase==MoonPhase.Bright && FlipUpgradeMechanics.Enhanced(this))
+        { modifiedCost=Math.Max(0,originalCost-2);return modifiedCost!=originalCost; }
+        return false;
+    }
     protected override bool ShouldGlowRedInternal => CurrentMoonPhase == MoonPhase.Dark;
     public override string Title => CurrentMoonPhase == MoonPhase.Bright
-        ? new LocString("cards", $"{Id.Entry}.title.bright").GetFormattedText()
+        ? new LocString("cards", $"{Id.Entry}.title.bright").GetFormattedText() + (IsUpgraded ? "+" : "")
         : base.Title;
 }
 
 // Internal class names are intentionally retained for compatibility with existing saves.
+[BaseLib.Utils.Attributes.CustomID("SNOWFALLENMOD-DONG_MING_ZHUI_YI")]
 public class ZhuiYi() : DongmingExclusiveCurse(1, TargetType.AllEnemies)
 {
     public override CardMultiplayerConstraint MultiplayerConstraint =>
@@ -67,7 +81,7 @@ public class ZhuiYi() : DongmingExclusiveCurse(1, TargetType.AllEnemies)
         if (CurrentMoonPhase == MoonPhase.Bright)
         {
             foreach (Creature ally in CombatState.Players.Select(player => player.Creature).Where(ally => ally.IsAlive))
-                await CreatureCmd.GainBlock(ally, DynamicVars.Block, p);
+                await CreatureCmd.GainBlock(ally, new BlockVar(BrightValue(DynamicVars.Block.BaseValue,8), ValueProp.Move), p);
         }
         else
         {
@@ -79,10 +93,11 @@ public class ZhuiYi() : DongmingExclusiveCurse(1, TargetType.AllEnemies)
                 ValueProp.Unblockable | ValueProp.Unpowered | ValueProp.Move,
                 Owner.Creature, this, p);
         }
-        await MoonlightMechanics.Gain(Owner, DynamicVars.Stars.BaseValue);
+        await MoonlightMechanics.Gain(Owner, BrightValue(DynamicVars.Stars.BaseValue,3));
     }
 }
 
+[BaseLib.Utils.Attributes.CustomID("SNOWFALLENMOD-DONG_MING_LUN_HUI")]
 public class LunHui() : DongmingExclusiveCurse(2)
 {
     public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Eternal];
@@ -118,6 +133,7 @@ public class LunHui() : DongmingExclusiveCurse(2)
     }
 }
 
+[BaseLib.Utils.Attributes.CustomID("SNOWFALLENMOD-DONG_MING_ZHONG_WU")]
 public class ZhongDian() : DongmingExclusiveCurse(3)
 {
     public override CardMultiplayerConstraint MultiplayerConstraint =>
@@ -156,7 +172,7 @@ public class ZhongDian() : DongmingExclusiveCurse(3)
                 await CreatureCmd.Heal(ally, DynamicVars.Heal.BaseValue);
             await FrostMechanics.Gain(c, Owner.Creature, DynamicVars["FrostPower"].BaseValue,
                 Owner.Creature, this);
-            await MoonlightMechanics.Gain(Owner, DynamicVars.Stars.BaseValue);
+            await MoonlightMechanics.Gain(Owner, BrightValue(DynamicVars.Stars.BaseValue,5));
             return;
         }
 
@@ -184,6 +200,7 @@ public class ZhongDian() : DongmingExclusiveCurse(3)
     private void IncreaseDoomPercent(int amount) => DoomPercent += Math.Max(0, amount);
 }
 
+[BaseLib.Utils.Attributes.CustomID("SNOWFALLENMOD-DONG_MING_E_ZHAO")]
 public class EZhao() : DongmingExclusiveCurse(1)
 {
     protected override IEnumerable<IHoverTip> AdditionalMoonPhaseHoverTips =>
@@ -191,14 +208,15 @@ public class EZhao() : DongmingExclusiveCurse(1)
     protected override IEnumerable<DynamicVar> CanonicalVars => [new StarsVar(2), new IntVar("Doom", 4m), new CardsVar(3)];
     protected override async Task OnPlay(PlayerChoiceContext c, CardPlay p)
     {
-        await MoonlightMechanics.Gain(Owner, DynamicVars.Stars.BaseValue);
+        await MoonlightMechanics.Gain(Owner, BrightValue(DynamicVars.Stars.BaseValue,3));
         if (CurrentMoonPhase == MoonPhase.Bright)
-            await CardPileCmd.Draw(c, DynamicVars.Cards.BaseValue, Owner);
+            await CardPileCmd.Draw(c, BrightValue(DynamicVars.Cards.BaseValue,4), Owner);
         else
             await PowerCmd.Apply<DoomPower>(c, Owner.Creature, DynamicVars["Doom"].BaseValue, Owner.Creature, this);
     }
 }
 
+[BaseLib.Utils.Attributes.CustomID("SNOWFALLENMOD-DONG_MING_XU_ZAI")]
 public class XuZai() : DongmingExclusiveCurse(3)
 {
     protected override IEnumerable<IHoverTip> AdditionalMoonPhaseHoverTips =>
@@ -212,7 +230,8 @@ public class XuZai() : DongmingExclusiveCurse(3)
         {
             await MoonlightMechanics.Gain(Owner, DynamicVars.Stars.BaseValue);
             await PlayerCmd.GainEnergy(DynamicVars.Energy.BaseValue, Owner);
-            await PowerCmd.Apply<XuZaiHopePower>(c, Owner.Creature, 1m, Owner.Creature, this);
+            var hope = await PowerCmd.Apply<XuZaiHopePower>(c, Owner.Creature, 1m, Owner.Creature, this);
+            hope?.QueueInstance(FlipUpgradeMechanics.Enhanced(this)?2:1);
         }
         else
             await PowerCmd.Apply<YueZhiZuZhouPower>(c, Owner.Creature,
@@ -220,6 +239,7 @@ public class XuZai() : DongmingExclusiveCurse(3)
     }
 }
 
+[BaseLib.Utils.Attributes.CustomID("SNOWFALLENMOD-DONG_MING_YU_LE")]
 public class YuLe() : DongmingExclusiveCurse(1, TargetType.AnyEnemy)
 {
     protected override IEnumerable<IHoverTip> AdditionalMoonPhaseHoverTips =>
@@ -240,11 +260,11 @@ public class YuLe() : DongmingExclusiveCurse(1, TargetType.AnyEnemy)
         [new PowerVar<YuLeStrengthDownPower>(9m), new PowerVar<StrengthPower>(1m), new StarsVar(2)];
     protected override async Task OnPlay(PlayerChoiceContext c, CardPlay p)
     {
-        await MoonlightMechanics.Gain(Owner, DynamicVars.Stars.BaseValue);
+        await MoonlightMechanics.Gain(Owner, BrightValue(DynamicVars.Stars.BaseValue,3));
         if (CurrentMoonPhase == MoonPhase.Bright)
         {
             await PowerCmd.Apply<StrengthPower>(c, Owner.Creature,
-                DynamicVars["StrengthPower"].BaseValue, Owner.Creature, this);
+                BrightValue(DynamicVars["StrengthPower"].BaseValue,2), Owner.Creature, this);
             return;
         }
         ArgumentNullException.ThrowIfNull(p.Target);
@@ -255,6 +275,7 @@ public class YuLe() : DongmingExclusiveCurse(1, TargetType.AnyEnemy)
     }
 }
 
+[BaseLib.Utils.Attributes.CustomID("SNOWFALLENMOD-DONG_MING_XIANG_CAN")]
 public class XiangCan() : DongmingExclusiveCurse(1)
 {
     protected override IEnumerable<IHoverTip> AdditionalMoonPhaseHoverTips =>
@@ -280,7 +301,7 @@ public class XiangCan() : DongmingExclusiveCurse(1)
         foreach (CardModel card in selected)
             await CardCmd.Exhaust(c, card);
         if (bright)
-            await MoonlightMechanics.Gain(Owner, selected.Count * DynamicVars.Stars.BaseValue);
+            await MoonlightMechanics.Gain(Owner, selected.Count * BrightValue(DynamicVars.Stars.BaseValue,3));
         else
         {
             int stacks = Math.Max(0, selected.Count - 2);
@@ -290,6 +311,7 @@ public class XiangCan() : DongmingExclusiveCurse(1)
     }
 }
 
+[BaseLib.Utils.Attributes.CustomID("SNOWFALLENMOD-DONG_MING_FU_HUA")]
 public class FuHua() : DongmingExclusiveCurse(0)
 {
     protected override IEnumerable<IHoverTip> AdditionalMoonPhaseHoverTips =>
@@ -302,12 +324,12 @@ public class FuHua() : DongmingExclusiveCurse(0)
             new PowerVar<DecayPower>(2m), new PowerVar<MingXinDexterityPower>(3m)];
     protected override async Task OnPlay(PlayerChoiceContext c, CardPlay p)
     {
-        await MoonlightMechanics.Gain(Owner, DynamicVars.Stars.BaseValue);
+        await MoonlightMechanics.Gain(Owner, BrightValue(DynamicVars.Stars.BaseValue,3));
         if (CurrentMoonPhase == MoonPhase.Bright)
         {
             foreach (Creature ally in CombatState.Players.Select(player => player.Creature).Where(ally => ally.IsAlive))
                 await PowerCmd.Apply<MingXinDexterityPower>(c, ally,
-                    DynamicVars["MingXinDexterityPower"].BaseValue, Owner.Creature, this);
+                    BrightValue(DynamicVars["MingXinDexterityPower"].BaseValue,5), Owner.Creature, this);
             return;
         }
         await PowerCmd.Apply<DoomPower>(c, Owner.Creature, DynamicVars["Doom"].BaseValue, Owner.Creature, this);
@@ -327,6 +349,7 @@ public class FuHua() : DongmingExclusiveCurse(0)
     }
 }
 
+[BaseLib.Utils.Attributes.CustomID("SNOWFALLENMOD-DONG_MING_TONG_MING")]
 public class TongMing() : DongmingExclusiveCurse(1)
 {
     public override CardMultiplayerConstraint MultiplayerConstraint =>
@@ -342,7 +365,7 @@ public class TongMing() : DongmingExclusiveCurse(1)
         {
             foreach (Creature ally in CombatState.Players.Select(player => player.Creature).Where(ally => ally.IsAlive))
                 await PowerCmd.Apply<TongMingStrengthPower>(c, ally,
-                    DynamicVars["TongMingStrengthPower"].BaseValue, Owner.Creature, this);
+                    BrightValue(DynamicVars["TongMingStrengthPower"].BaseValue,7), Owner.Creature, this);
         }
         else
         {
@@ -367,6 +390,7 @@ public class TongMing() : DongmingExclusiveCurse(1)
     }
 }
 
+[BaseLib.Utils.Attributes.CustomID("SNOWFALLENMOD-DONG_MING_MING_JIE")]
 public class MingJie() : DongmingExclusiveCurse(1)
 {
     protected override IEnumerable<IHoverTip> AdditionalMoonPhaseHoverTips =>
@@ -377,10 +401,10 @@ public class MingJie() : DongmingExclusiveCurse(1)
     {
         if (CurrentMoonPhase == MoonPhase.Bright)
         {
-            await MoonlightMechanics.Gain(Owner, DynamicVars["BrightStars"].BaseValue);
-            await CardPileCmd.Draw(c, DynamicVars.Cards.BaseValue, Owner);
+            await MoonlightMechanics.Gain(Owner, BrightValue(DynamicVars["BrightStars"].BaseValue,3));
+            await CardPileCmd.Draw(c, BrightValue(DynamicVars.Cards.BaseValue,3), Owner);
             await PowerCmd.Apply<DrawCardsNextTurnPower>(c, Owner.Creature,
-                DynamicVars.Cards.BaseValue, Owner.Creature, this);
+                BrightValue(DynamicVars.Cards.BaseValue,3), Owner.Creature, this);
             return;
         }
 
@@ -391,3 +415,8 @@ public class MingJie() : DongmingExclusiveCurse(1)
 }
 
 
+
+
+
+
+#pragma warning restore STS001

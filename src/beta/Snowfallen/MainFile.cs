@@ -33,6 +33,9 @@ public class MainFile
     {
         Harmony harmony = new(ModId);
 
+        SnowfallenCode.Mechanics.RiftStates.Initialize();
+
+        SnowfallenMod.DongmingCode.Mechanics.FlipUpgradeMechanics.Initialize();
         harmony.PatchAll();
     }
 }

@@ -1,3 +1,5 @@
+#pragma warning disable STS001 // The upstream analyzer derives keys from class names and does not honor BaseLib CustomID.
+// Explicit IDs are checked against cards.json by tools/validate_card_ids.py.
 using MegaCrit.Sts2.Core.CardSelection;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Commands.Builders;
@@ -15,6 +17,7 @@ using SnowfallenMod.SnowfallenCode.Powers;
 
 namespace SnowfallenMod.SnowfallenCode.Cards;
 
+[BaseLib.Utils.Attributes.CustomID("SNOWFALLENMOD-XUE_FANG_YAN_FEN_FEI")]
 public class WordsFlying() : SnowfallenCard(
     2,
     CardType.Attack,
@@ -58,11 +61,18 @@ public class WordsFlying() : SnowfallenCard(
         }
     }
 
+    protected override void AddExtraArgsToDescription(MegaCrit.Sts2.Core.Localization.LocString description)
+    {
+        base.AddExtraArgsToDescription(description);
+        // 原版在取Description后还会注入DynamicVars，必须在此阶段覆盖实际成长量。
+        SnowfallenMod.SnowfallenCode.Patches.CardUpgradeDescriptionPatch.ApplyDiscardGrowthArgs(description, this);
+    }
+
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
         new DamageVar(4m, ValueProp.Move),
         new CardsVar(1),
-        new RepeatVar(2)
+        new RepeatVar(1)
     ];
 
     public override async Task BeforeCombatStart()
@@ -136,6 +146,13 @@ public class WordsFlying() : SnowfallenCard(
         {
             await CardPileCmd.Draw(choiceContext, _extraDrawOnPlay, Owner);
         }
+    }
+
+    public override Task AfterCardChangedPiles(CardModel card, PileType oldPileType, AbstractModel clonedBy)
+    {
+        if (ReferenceEquals(card, this) && Pile?.Type == PileType.Discard && oldPileType != PileType.Discard)
+            AddPermanentDamageBonus(EmberMechanics.DiscardGrowth(this));
+        return Task.CompletedTask;
     }
 
     public override async Task AfterCardGeneratedForCombat(
@@ -409,3 +426,5 @@ public class WordsFlying() : SnowfallenCard(
 }
 
 
+
+#pragma warning restore STS001

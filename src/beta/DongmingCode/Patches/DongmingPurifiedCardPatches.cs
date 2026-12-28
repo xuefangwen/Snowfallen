@@ -1,4 +1,4 @@
-using HarmonyLib;
+﻿using HarmonyLib;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Models;
@@ -19,26 +19,6 @@ internal static class DongmingCurseEnchantmentCardPlayPatch
     private static void Postfix(CardModel __instance, ref Task __result)
     {
         __result = CurseEnchantmentMechanics.CompleteCardPlay(
-            __result,
-            __instance);
-    }
-}
-
-[HarmonyPatch(typeof(CardModel), nameof(CardModel.SpendResources))]
-internal static class DongmingCanXingResourceSpendPatch
-{
-    [HarmonyPrefix]
-    private static void Prefix(CardModel __instance)
-    {
-        CanXingMechanics.BeginResourceSpend(__instance);
-    }
-
-    [HarmonyPostfix]
-    private static void Postfix(
-        CardModel __instance,
-        ref Task<(int Energy, int Stars)> __result)
-    {
-        __result = CanXingMechanics.CompleteResourceSpend(
             __result,
             __instance);
     }

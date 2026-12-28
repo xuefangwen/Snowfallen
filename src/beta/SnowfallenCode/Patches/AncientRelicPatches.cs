@@ -20,6 +20,10 @@ public static class TouchOfOrobasSnowfallenPatch
         {
             __result = ModelDb.Relic<MysticImmortalMark>().ToMutable();
         }
+        else if (starterRelic is FourSeasonsSeed && starterRelic is not AutumnHarvest)
+        {
+            __result = ModelDb.Relic<AutumnHarvest>().ToMutable();
+        }
     }
 }
 

@@ -1,3 +1,5 @@
+#pragma warning disable STS001 // The upstream analyzer derives keys from class names and does not honor BaseLib CustomID.
+// Explicit IDs are checked against cards.json by tools/validate_card_ids.py.
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
@@ -12,13 +14,14 @@ using SnowfallenMod.DongmingCode.Powers;
 
 namespace SnowfallenMod.DongmingCode.Cards;
 
+[BaseLib.Utils.Attributes.CustomID("SNOWFALLENMOD-DONG_MING_ZHAN_E")]
 public class ZhanE() : DongmingCard(
     1,
     CardType.Attack,
     CardRarity.Rare,
     TargetType.RandomEnemy)
 {
-    public override int CanonicalStarCost => 1;
+    public override int CanonicalMoonlightCost => 1;
 
     protected override IEnumerable<IHoverTip> ExtraHoverTips =>
     [
@@ -66,13 +69,14 @@ public class ZhanE() : DongmingCard(
     }
 }
 
+[BaseLib.Utils.Attributes.CustomID("SNOWFALLENMOD-DONG_MING_QING_HUI")]
 public class QingHui() : DongmingCard(
     1,
     CardType.Attack,
     CardRarity.Rare,
     TargetType.AnyEnemy)
 {
-    public override int CanonicalStarCost => 2;
+    public override int CanonicalMoonlightCost => 2;
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
@@ -111,43 +115,24 @@ public class QingHui() : DongmingCard(
     }
 }
 
+[BaseLib.Utils.Attributes.CustomID("SNOWFALLENMOD-DONG_MING_CUO_HUI")]
 public class CuoHui() : DongmingCard(
-    0,
-    CardType.Attack,
+    1,
+    CardType.Skill,
     CardRarity.Rare,
-    TargetType.RandomEnemy)
+    TargetType.Self)
 {
-    protected override bool HasEnergyCostX => true;
+    protected override void AddExtraArgsToDescription(MegaCrit.Sts2.Core.Localization.LocString description)
+    {
+        base.AddExtraArgsToDescription(description);
+        description.Add("FlipFirst", IsUpgraded
+            ? new MegaCrit.Sts2.Core.Localization.LocString("cards", Id.Entry + ".flipFirst").GetFormattedText()
+            : "");
+    }
 
-    protected override IEnumerable<DynamicVar> CanonicalVars =>
-    [
-        new DamageVar(5m, ValueProp.Move),
-        new IntVar("EnergyDamage", 4m)
-    ];
-
-    protected override async Task OnPlay(
+    protected override Task OnPlay(
         PlayerChoiceContext choiceContext,
-        CardPlay cardPlay)
-    {
-        int hitCount = ResolveEnergyXValue();
-        decimal damage = DynamicVars.Damage.BaseValue +
-                         hitCount * DynamicVars["EnergyDamage"].BaseValue;
-
-        if (hitCount > 0 && CombatState.HittableEnemies.Count > 0)
-        {
-            await DamageCmd.Attack(damage)
-                .FromCard(this, cardPlay)
-                .TargetingRandomOpponents(CombatState)
-                .WithHitCount(hitCount)
-                .WithHitFx("vfx/vfx_attack_slash", null, "slash_attack.mp3")
-                .Execute(choiceContext);
-        }
-    }
-
-    protected override void OnUpgrade()
-    {
-        DynamicVars["EnergyDamage"].UpgradeValueBy(1m);
-    }
+        CardPlay cardPlay) => CuoHuiMechanics.Resolve(choiceContext, this);
 }
 
-
+#pragma warning restore STS001

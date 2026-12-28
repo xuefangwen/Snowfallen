@@ -134,21 +134,36 @@ public sealed class CleverThoughtPower : DongmingPower
     public override PowerType Type => PowerType.Buff;
     public override PowerStackType StackType => PowerStackType.Single;
 
-    public override async Task AfterCardDrawn(
-        PlayerChoiceContext choiceContext,
-        CardModel card,
-        bool fromHandDraw)
+    public override async Task AfterPlayerTurnStart(PlayerChoiceContext context, Player player)
     {
-        if (card.Owner != Owner.Player ||
-            !fromHandDraw ||
-            card.Type != CardType.Curse)
-        {
-            return;
-        }
+        if (player == Owner.Player && Amount >= 2)
+            await FlipUpgradeEffects.PromoteCleverThought(context, Owner);
+    }
 
-        await CardPileCmd.Draw(choiceContext, 1, Owner.Player);
-        await PowerCmd.Apply<DoomPower>(
-            choiceContext, Owner, 3m, Owner, card);
+    public override async Task AfterCardDrawn(PlayerChoiceContext context, CardModel card, bool fromHandDraw)
+    {
+        if (card.Owner != Owner.Player || !fromHandDraw || card.Type != CardType.Curse ||
+            Owner.Powers.OfType<CleverThoughtPlusPower>().Any()) return;
+        // 旧存档用层数2表示升级效果；迁移后本次仍只结算一次抽2张、3灾厄。
+        int draw = Amount >= 2 ? 2 : 1;
+        if (Amount >= 2) await FlipUpgradeEffects.PromoteCleverThought(context, Owner);
+        await CardPileCmd.Draw(context, draw, Owner.Player);
+        await PowerCmd.Apply<DoomPower>(context, Owner, 3m, Owner, card);
+    }
+}
+
+public sealed class CleverThoughtPlusPower : DongmingPower
+{
+    public override PowerType Type => PowerType.Buff;
+    public override PowerStackType StackType => PowerStackType.Single;
+    public override string CustomPackedIconPath => "clever_thought_power.png".PowerImagePath();
+    public override string CustomBigIconPath => "clever_thought_power.png".BigPowerImagePath();
+
+    public override async Task AfterCardDrawn(PlayerChoiceContext context, CardModel card, bool fromHandDraw)
+    {
+        if (card.Owner != Owner.Player || !fromHandDraw || card.Type != CardType.Curse) return;
+        await CardPileCmd.Draw(context, 2, Owner.Player);
+        await PowerCmd.Apply<DoomPower>(context, Owner, 3m, Owner, card);
     }
 }
 
@@ -159,9 +174,21 @@ public class HuangZaiBianPower : DongmingPower
     public override string CustomPackedIconPath => "huang_zai_bian_power.png".PowerImagePath();
     public override string CustomBigIconPath => "huang_zai_bian_power.png".BigPowerImagePath();
     protected override bool IsVisibleInternal => ActiveForms > 0;
-    [SavedProperty] public List<int> PendingTimers { get; set; } = [];
+    public List<int> PendingTimers { get; set; } = [];
+    protected override void DeepCloneFields()
+    {
+        base.DeepCloneFields();
+        PendingTimers = PendingTimers.ToList();
+    }
+    [SavedProperty]
+    public int[] PendingTimerData
+    {
+        get => PendingTimers.ToArray();
+        set => PendingTimers = (value ?? []).ToList();
+    }
     [SavedProperty] public int ActiveForms { get; set; }
     private bool _reflectingDoom;
+    internal bool InternalDoomChange { get; private set; }
 
     public void QueueInstance(bool upgraded) => PendingTimers.Add(upgraded ? -1 : 1);
 
@@ -208,14 +235,18 @@ public class HuangZaiBianPower : DongmingPower
                 .Sum(power => (decimal)power.Amount);
             if (cleared > 0m)
             {
-                foreach (PowerModel power in Owner.Powers
-                             .Where(power => power is DoomPower or CalamityPower)
-                             .ToList())
-                    await PowerCmd.ModifyAmount(c, power, -power.Amount, Owner, null);
+                InternalDoomChange = true;
+                try
+                {
+                    foreach (PowerModel power in Owner.Powers
+                                 .Where(power => power is DoomPower or CalamityPower).ToList())
+                        await PowerCmd.ModifyAmount(c, power, -power.Amount, Owner, null);
+                }
+                finally { InternalDoomChange = false; }
                 await PowerCmd.Apply<EJieCounterPower>(c, Owner, cleared, Owner, null);
                 int activeForms = Owner.Powers.OfType<HuangZaiBianPower>().Sum(power => power.ActiveForms);
                 foreach (Creature enemy in CombatState.HittableEnemies.ToList())
-                    await PowerCmd.Apply<DoomPower>(c, enemy, cleared * 3m * activeForms, Owner, null);
+                    await PowerCmd.Apply<DoomPower>(c, enemy, cleared * 5m * activeForms, Owner, null);
             }
         }
     }
@@ -227,11 +258,13 @@ public class HuangZaiBianPower : DongmingPower
         _reflectingDoom = true;
         try
         {
-        await PowerCmd.ModifyAmount(c, power, -amount, Owner, source);
+        InternalDoomChange = true;
+        try { await PowerCmd.ModifyAmount(c, power, -amount, Owner, source); }
+        finally { InternalDoomChange = false; }
         await PowerCmd.Apply<EJieCounterPower>(c, Owner, amount, Owner, source);
         int activeForms = Owner.Powers.OfType<HuangZaiBianPower>().Sum(item => item.ActiveForms);
         foreach (Creature enemy in CombatState.HittableEnemies.ToList())
-            await PowerCmd.Apply<DoomPower>(c, enemy, amount * 3m * activeForms, Owner, source);
+            await PowerCmd.Apply<DoomPower>(c, enemy, amount * 5m * activeForms, Owner, source);
         }
         finally { _reflectingDoom = false; }
     }
@@ -298,7 +331,7 @@ public abstract class EJieDamageReductionPower : DongmingPower
         decimal amount,
         ValueProp props,
         Creature dealer,
-        CardModel cardSource)
+        CardModel cardSource, DamagePreviewTiming timing)
     {
         if (target != Owner || amount <= 0m || !IsPrimaryEJiePower())
             return amount;
@@ -361,7 +394,7 @@ public sealed class HuiShuangPower : DongmingPower
 public sealed class NingYuePower : DongmingPower
 {
     public override PowerType Type => PowerType.Buff; public override PowerStackType StackType => PowerStackType.Counter;
-    public override async Task AfterStarsGained(int amount, Player player) { if (player == Owner.Player && amount > 0) await FrostMechanics.Gain(new BlockingPlayerChoiceContext(), Owner, amount * Amount, Owner, null); }
+    public async Task AfterMoonlightGained(int amount, Player player) { if (player == Owner.Player && amount > 0) await FrostMechanics.Gain(new BlockingPlayerChoiceContext(), Owner, amount * Amount, Owner, null); }
 }
 
 public sealed class NextMoonlightFreePower : DongmingPower
@@ -372,20 +405,10 @@ public sealed class NextMoonlightFreePower : DongmingPower
     private static bool IsMoonlightCard(CardModel card) =>
         card.Owner is not null &&
         card is DongmingCard dongmingCard &&
-        (dongmingCard.CurrentStarCost > 0 || dongmingCard.HasStarCostX) &&
+        (dongmingCard.CurrentMoonlightCost > 0 || dongmingCard.HasMoonlightCostX) &&
         card is not YueHua;
 
     public override bool TryModifyEnergyCostInCombatLate(
-        CardModel card, decimal originalCost, out decimal modifiedCost)
-    {
-        modifiedCost = originalCost;
-        if (card.Owner != Owner.Player || !IsMoonlightCard(card))
-            return false;
-        modifiedCost = 0m;
-        return true;
-    }
-
-    public override bool TryModifyStarCost(
         CardModel card, decimal originalCost, out decimal modifiedCost)
     {
         modifiedCost = originalCost;
@@ -404,14 +427,14 @@ public sealed class NextMoonlightFreePower : DongmingPower
 public sealed class CanXingPower : DongmingPower
 {
     public override PowerType Type => PowerType.Buff; public override PowerStackType StackType => PowerStackType.Counter;
-    public override async Task AfterStarsSpent(int amount, Player player)
+    public async Task AfterMoonlightSpent(int amount, Player player)
     {
         if (player != Owner.Player || amount <= 0)
         {
             return;
         }
 
-        if (CanXingMechanics.TryDeferStarsSpent(this, amount, player))
+        if (CanXingMechanics.TryDeferMoonlightSpent(this, amount, player))
         {
             return;
         }
@@ -449,12 +472,12 @@ public sealed class ShiYuePower : DongmingPower
     public override PowerType Type => PowerType.Buff; public override PowerStackType StackType => PowerStackType.Counter;
     public override async Task AfterEnergyReset(Player player)
     {
-        if (player != Owner.Player || player.PlayerCombatState.Stars <= 0)
+        if (player != Owner.Player || MoonlightMechanics.Amount(player) <= 0)
             return;
 
-        int before = player.PlayerCombatState.Stars;
+        int before = MoonlightMechanics.Amount(player);
         await MoonlightMechanics.Spend(player, Math.Min(Amount, before));
-        int lost = before - player.PlayerCombatState.Stars;
+        int lost = before - MoonlightMechanics.Amount(player);
         if (lost > 0)
             await PlayerCmd.GainEnergy(lost, player);
     }
@@ -520,7 +543,7 @@ public abstract class HuiQiPowerBase : DongmingPower
 {
     protected abstract decimal Energy { get; } protected abstract decimal Draw { get; } protected abstract decimal Heal { get; }
     public override PowerType Type => PowerType.Buff; public override PowerStackType StackType => PowerStackType.Counter;
-    public override async Task AfterDeath(PlayerChoiceContext c, Creature creature, bool prevented, float anim)
+    public override async Task AfterDeath(PlayerChoiceContext c, Creature creature, MegaCrit.Sts2.Core.Models.CardModel source, bool prevented, float anim)
     { if (prevented || creature.Side != CombatSide.Enemy || !creature.IsDead) return; foreach (Player p in CombatState.Players.Where(p => p.Creature.IsAlive)) { await PlayerCmd.GainEnergy(Energy * Amount, p); await CardPileCmd.Draw(c, (int)(Draw * Amount), p); await CreatureCmd.Heal(p.Creature, Heal * Amount); } }
 }
 public sealed class XuRuiPower : DongmingPower
@@ -552,4 +575,5 @@ public sealed class XuRuiPower : DongmingPower
         }
     }
 }
+
 

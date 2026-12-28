@@ -1,4 +1,4 @@
-using MegaCrit.Sts2.Core.Combat;
+﻿using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Players;
@@ -11,6 +11,16 @@ namespace SnowfallenMod.SnowfallenCode.Mechanics;
 
 public static class EmberMechanics
 {
+    // 各类余烬保留自己的基础成长；野宴只提高本场后续进入弃牌堆时的增量。
+    public static decimal DiscardGrowth(IEmberCard ember)
+    {
+        var card = ember.Card;
+        var tracker = card.IsMutable
+            ? card.Owner?.Creature.Powers.OfType<EmberTrackerPower>().FirstOrDefault() : null;
+        return ember.FusionGrowth + (tracker?.GatherGrowthBonus ?? 0) +
+            (card is Ember ? tracker?.GlobalPlayGrowthBonus ?? 0m : 0m);
+    }
+
     public static void ApplyMaterialBonuses(IEmberCard subject, IEmberCard material)
     {
         if (material.Card is not Annotation annotation || subject.Card.Owner != annotation.Owner)

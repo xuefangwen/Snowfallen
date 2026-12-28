@@ -1,3 +1,5 @@
+#pragma warning disable STS001 // The upstream analyzer derives keys from class names and does not honor BaseLib CustomID.
+// Explicit IDs are checked against cards.json by tools/validate_card_ids.py.
 using BaseLib.Utils;
 using Godot;
 using MegaCrit.Sts2.Core.Commands;
@@ -14,6 +16,7 @@ using System.Threading.Tasks;
 
 namespace SnowfallenMod.SnowfallenCode.Cards;
 
+[BaseLib.Utils.Attributes.CustomID("SNOWFALLENMOD-XUE_FANG_FANG_YU")]
 public class SnowfallenBlock() : SnowfallenCard(1,
     CardType.Skill, CardRarity.Basic,
     TargetType.Self)
@@ -33,3 +36,5 @@ public class SnowfallenBlock() : SnowfallenCard(1,
     }
 }
 
+
+#pragma warning restore STS001

@@ -5,5 +5,17 @@
   "SNOWFALLENMOD-ANNOTATION_MARK.description": "这张牌进入弃牌堆后，会在你的下一个回合开始时回到手牌。",
   "SNOWFALLENMOD-DONGMING_CURSE_ENCHANTMENT.title": "诅咒",
   "SNOWFALLENMOD-DONGMING_CURSE_ENCHANTMENT.description": "这张牌视作诅咒。打出或消耗时，获得3层灾厄与1点月华。",
-  "SNOWFALLENMOD-DONGMING_CURSE_ENCHANTMENT.extraCardText": "诅咒。打出或消耗时，获得3层灾厄与1点月华。"
+  "SNOWFALLENMOD-DONGMING_CURSE_ENCHANTMENT.extraCardText": "诅咒。打出或消耗时，获得3层灾厄与1点月华。",
+  "SNOWFALLENMOD-YE_HARVEST_ENCHANTMENT.title": "收获",
+  "SNOWFALLENMOD-YE_HARVEST_ENCHANTMENT.description": "打出后向指定新芽附加该牌的修正后纸面伤害。\n向手牌中的一张新芽附加以下效果，只有一张时自动选中；没有新芽则生成，计数从0开始。附加到已有新芽计一次收获。每次收获费用+1，成熟那次不加。普通新芽累计3次成熟，成株初始2费并继承收益。伤害取修正后纸面值，多段合计，群攻只计一次。",
+  "SNOWFALLENMOD-YE_HARVEST_ENCHANTMENT.extraCardText": "[gold]收获[/gold]。",
+  "SNOWFALLENMOD-YE_FROST_ENCHANTMENT.title": "寒凝",
+  "SNOWFALLENMOD-YE_FROST_ENCHANTMENT.description": "新芽或成株实际造成伤害的三分之一转为自身凝霜，向下取整。",
+  "SNOWFALLENMOD-YE_FROST_ENCHANTMENT.extraCardText": "寒凝。",
+  "SNOWFALLENMOD-YE_GALE_ENCHANTMENT.title": "罡风",
+  "SNOWFALLENMOD-YE_GALE_ENCHANTMENT.description": "这张牌每回合首次打出时抽1张牌。",
+  "SNOWFALLENMOD-YE_GALE_ENCHANTMENT.extraCardText": "罡风。",
+  "SNOWFALLENMOD-YE_SPRING_ENCHANTMENT.title": "阳春",
+  "SNOWFALLENMOD-YE_SPRING_ENCHANTMENT.description": "打出时收获本牌修正后纸面伤害，多段合计，群攻只计一次。\n向手牌中的一张新芽附加以下效果，只有一张时自动选中；没有新芽则生成，计数从0开始。附加到已有新芽计一次收获。每次收获费用+1，成熟那次不加。普通新芽累计3次成熟，成株初始2费并继承收益。伤害取修正后纸面值，多段合计，群攻只计一次。",
+  "SNOWFALLENMOD-YE_SPRING_ENCHANTMENT.extraCardText": "[gold]阳春[/gold]（[gold]收获[/gold]）。"
 }

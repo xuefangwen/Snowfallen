@@ -1,9 +1,10 @@
-﻿using BaseLib.Abstracts;
+using BaseLib.Abstracts;
 using BaseLib.Extensions;
 using BaseLib.Utils;
 using Godot;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Relics;
+using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Models;
@@ -52,6 +53,8 @@ public abstract class DongmingRelics : CustomRelicModel
 public class DarkMoonNecklace : DongmingRelics
 {
     public override RelicRarity Rarity => RelicRarity.Starter;
+    protected override IEnumerable<IHoverTip> ExtraHoverTips =>
+        [HoverTipFactory.FromPower<XuShiYinPower>()];
 
     protected virtual int BaseMoonlight => 2;
     protected virtual int MoonlightPerCurse => 1;
@@ -98,6 +101,7 @@ public class DarkMoonNecklace : DongmingRelics
 
 public class ShadowMoonNecklace : DarkMoonNecklace
 {
+    protected override int BaseMoonlight => 4;
     public override RelicRarity Rarity => RelicRarity.Ancient;
     protected override int MoonlightPerCurse => 2;
     protected override int XuShiYinAmount => 2;

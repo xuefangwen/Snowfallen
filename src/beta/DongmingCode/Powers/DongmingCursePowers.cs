@@ -30,18 +30,31 @@ public sealed class YueZhiZuZhouPower : DongmingPower
 
 public sealed class XuZaiHopePower : DongmingPower
 {
+    public List<int> PendingDurations { get; set; } = [];
+    protected override void DeepCloneFields()
+    {
+        base.DeepCloneFields();
+        PendingDurations = PendingDurations.ToList();
+    }
+    [MegaCrit.Sts2.Core.Saves.Runs.SavedProperty]
+    public int[] PendingDurationData
+    {
+        get => PendingDurations.ToArray();
+        set => PendingDurations = (value ?? []).ToList();
+    }
+    public void QueueInstance(int remainingTurns) => PendingDurations.Add(remainingTurns);
     public override PowerType Type => PowerType.Buff;
     public override PowerStackType StackType => PowerStackType.Counter;
-
-    public override async Task AfterPlayerTurnStart(
-        PlayerChoiceContext choiceContext,
-        Player player)
+    public override async Task AfterPlayerTurnStart(PlayerChoiceContext c, Player player)
     {
-        if (player != Owner.Player)
-            return;
-        await MoonlightMechanics.Gain(player, Amount * 4m);
-        await PlayerCmd.GainEnergy(Amount * 2m, player);
-        await PowerCmd.Remove(this);
+        if(player!=Owner.Player)return;
+        if(PendingDurations.Count==0)for(int i=0;i<(int)Amount;i++)PendingDurations.Add(1);
+        int count=PendingDurations.Count;
+        await MoonlightMechanics.Gain(player,count*4m);
+        await PlayerCmd.GainEnergy(count*2m,player);
+        for(int i=PendingDurations.Count-1;i>=0;i--)if(--PendingDurations[i]<=0)PendingDurations.RemoveAt(i);
+        if(PendingDurations.Count==0)await PowerCmd.Remove(this);
+        else if(Amount!=PendingDurations.Count)await PowerCmd.ModifyAmount(c,this,PendingDurations.Count-Amount,Owner,null);
     }
 }
 
@@ -74,4 +87,5 @@ public sealed class TongMingStrengthPower : TemporaryStrengthPower, ICustomPower
     public string CustomBigIconPath =>
         "tong_ming_strength_power.png".BigPowerImagePath();
 }
+
 

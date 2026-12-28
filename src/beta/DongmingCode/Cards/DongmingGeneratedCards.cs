@@ -1,3 +1,5 @@
+#pragma warning disable STS001 // The upstream analyzer derives keys from class names and does not honor BaseLib CustomID.
+// Explicit IDs are checked against cards.json by tools/validate_card_ids.py.
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
@@ -11,6 +13,7 @@ using SnowfallenMod.DongmingCode.Mechanics;
 
 namespace SnowfallenMod.DongmingCode.Cards;
 
+[BaseLib.Utils.Attributes.CustomID("SNOWFALLENMOD-DONG_MING_YUE_HUA")]
 public class YueHua() : DongmingCard(
     0,
     CardType.Skill,
@@ -22,7 +25,7 @@ public class YueHua() : DongmingCard(
         [CardKeyword.Exhaust];
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
-        [new StarsVar(2)];
+        [new StarsVar(1)];
 
     protected override Task OnPlay(
         PlayerChoiceContext choiceContext,
@@ -42,6 +45,7 @@ public class YueHua() : DongmingCard(
     }
 }
 
+[BaseLib.Utils.Attributes.CustomID("SNOWFALLENMOD-DONG_MING_CAN_SHI")]
 public class CanShi() : MoonPhaseCard(
     1,
     CardType.Curse,
@@ -90,3 +94,5 @@ public class CanShi() : MoonPhaseCard(
     }
 }
 
+
+#pragma warning restore STS001

@@ -11,7 +11,6 @@ namespace SnowfallenMod.SnowfallenCode.Powers;
 public class FrostPower : SnowfallenPower
 {
     private decimal _pendingAbsorption;
-    private Creature _pendingDealer;
 
     public override PowerType Type => PowerType.Buff;
     public override PowerStackType StackType => PowerStackType.Counter;
@@ -21,7 +20,7 @@ public class FrostPower : SnowfallenPower
         decimal amount,
         ValueProp props,
         Creature dealer,
-        CardModel cardSource)
+        CardModel cardSource, DamagePreviewTiming timing)
     {
         if (target != Owner ||
             amount <= 0m ||
@@ -33,16 +32,13 @@ public class FrostPower : SnowfallenPower
         }
 
         _pendingAbsorption = Math.Min(amount, Amount);
-        _pendingDealer = dealer;
         return amount - _pendingAbsorption;
     }
 
     public override async Task AfterModifyingHpLostBeforeOsty()
     {
         decimal absorbed = _pendingAbsorption;
-        Creature dealer = _pendingDealer;
         _pendingAbsorption = 0m;
-        _pendingDealer = null;
 
         if (absorbed <= 0m)
         {
@@ -57,12 +53,7 @@ public class FrostPower : SnowfallenPower
             Owner,
             null);
 
-        foreach (HeartShapedSilverPowerBase power in Owner.Powers
-                     .OfType<HeartShapedSilverPowerBase>()
-                     .ToList())
-        {
-            await power.OnEnemyDamageBlockedByFrost(dealer);
-        }
+
     }
 
     public override async Task AfterCurrentHpChanged(Creature creature, decimal delta)

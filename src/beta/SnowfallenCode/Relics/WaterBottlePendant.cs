@@ -4,6 +4,7 @@ using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Entities.Relics;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
+using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Rooms;
 using SnowfallenMod.SnowfallenCode.Mechanics;
 using SnowfallenMod.SnowfallenCode.Powers;
@@ -16,6 +17,8 @@ public class WaterBottlePendant : SnowfallenRelics
     private bool _combatStartEffectsPending;
 
     public override RelicRarity Rarity => RelicRarity.Starter;
+    protected override IEnumerable<IHoverTip> ExtraHoverTips =>
+        [HoverTipFactory.FromPower<WaterBreathPower>()];
 
     public override async Task BeforeCombatStart()
     {

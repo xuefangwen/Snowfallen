@@ -1,3 +1,5 @@
+#pragma warning disable STS001 // The upstream analyzer derives keys from class names and does not honor BaseLib CustomID.
+// Explicit IDs are checked against cards.json by tools/validate_card_ids.py.
 using MegaCrit.Sts2.Core.CardSelection;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
@@ -11,7 +13,8 @@ using SnowfallenMod.SnowfallenCode.Mechanics;
 
 namespace SnowfallenMod.SnowfallenCode.Cards;
 
-// 生成两张带易伤效果的余烬。
+// 普通生成一张，升级生成两张；每张均附带一层易伤。
+[BaseLib.Utils.Attributes.CustomID("SNOWFALLENMOD-XUE_FANG_JIN_YI")]
 public class EmberClothing() : SnowfallenCard(
     1,
     CardType.Skill,
@@ -23,6 +26,7 @@ public class EmberClothing() : SnowfallenCard(
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
+        new CardsVar(1),
         new PowerVar<VulnerablePower>(1m)
     ];
 
@@ -33,14 +37,16 @@ public class EmberClothing() : SnowfallenCard(
         await EmberMechanics.CreateInHand(
             Owner,
             CombatState,
-            2,
+            DynamicVars.Cards.IntValue,
             configure: ember => ember.AddVulnerableOnPlay(
                 DynamicVars["VulnerablePower"].IntValue));
     }
 
     protected override void OnUpgrade()
     {
-        DynamicVars["VulnerablePower"].UpgradeValueBy(1m);
+        DynamicVars.Cards.UpgradeValueBy(1m);
     }
 }
 
+
+#pragma warning restore STS001

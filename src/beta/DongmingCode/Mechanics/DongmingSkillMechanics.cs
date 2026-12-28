@@ -15,6 +15,13 @@ public static class DongmingSkillMechanics
 {
     private const int XuShiYinSelectionCap = 10;
 
+    internal static LocString FlipSelectionPrompt(string table, string key)
+    {
+        LocString prompt = new("powers", "SNOWFALLENMOD-XU_SHI_YIN_POWER.flipSelectionScreenPrompt");
+        prompt.Add("SelectionPrompt", new LocString(table, key));
+        return prompt;
+    }
+
     public static async Task<CanShi> CreateCanShi(
         PlayerChoiceContext choiceContext,
         Player owner,
@@ -69,7 +76,7 @@ public static class DongmingSkillMechanics
 
         string locTable = source is XuShiYinPower ? "powers" : "cards";
         CardSelectorPrefs prefs = new(
-            new LocString(locTable, $"{source.Id.Entry}.selectionScreenPrompt"),
+            FlipSelectionPrompt(locTable, $"{source.Id.Entry}.selectionScreenPrompt"),
             0,
             max)
         {

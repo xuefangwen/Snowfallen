@@ -4,6 +4,8 @@ using MegaCrit.Sts2.Core.Models;
 using SnowfallenMod.DongmingCode.Cards;
 using SnowfallenMod.SnowfallenCode.Cards;
 using System.Reflection;
+using MegaCrit.Sts2.Core.Localization.DynamicVars;
+using SnowfallenMod.SnowfallenCode.Mechanics;
 
 namespace SnowfallenMod.SnowfallenCode.Patches;
 
@@ -24,9 +26,13 @@ public static class CardUpgradeDescriptionPatch
             LocString emberDescription = new(
                 "cards",
                 __instance is Annotation
-                    ? "SNOWFALLENMOD-ANNOTATION.description"
-                    : "SNOWFALLENMOD-EMBER.description");
+                    ? "SNOWFALLENMOD-XUE_FANG_PI_ZHU.description"
+                    : "SNOWFALLENMOD-XUE_FANG_YU_JIN.description");
             emberDescription.AddVariablesFrom(__result);
+            decimal growth = EmberMechanics.DiscardGrowth(ember);
+            SetVariable(emberDescription, "Growth", new DynamicVar("Growth", growth));
+            SetVariable(emberDescription, "DiscardGrowthEffect", __instance is Annotation && growth > 0m
+                ? $"\n进入弃牌堆时伤害增加{growth:0}。" : string.Empty);
             SetVariable(emberDescription, "DamageTarget", ember.IsAoe
                 ? "对所有敌人"
                 : string.Empty);
@@ -50,8 +56,11 @@ public static class CardUpgradeDescriptionPatch
         {
             LocString wordsFlyingDescription = new(
                 "cards",
-                "SNOWFALLENMOD-WORDS_FLYING.description");
+                "SNOWFALLENMOD-XUE_FANG_YAN_FEN_FEI.description");
             wordsFlyingDescription.AddVariablesFrom(__result);
+            decimal growth = EmberMechanics.DiscardGrowth(wordsFlying);
+            SetVariable(wordsFlyingDescription, "DiscardGrowthEffect", growth > 0m
+                ? $"\n进入弃牌堆时伤害增加{growth:0}。" : string.Empty);
             ApplyFusionEffectLines(
                 wordsFlyingDescription,
                 wordsFlying.PlayBlock,
@@ -75,15 +84,15 @@ public static class CardUpgradeDescriptionPatch
 
         string locEntryKey = __instance switch
         {
-            PickUpFirewood => "SNOWFALLENMOD-PICK_UP_FIREWOOD.description.upgraded",
-            BurnBook => "SNOWFALLENMOD-BURN_BOOK.description.upgraded",
-            AzureRiver => "SNOWFALLENMOD-AZURE_RIVER.description.upgraded",
-            Preface => "SNOWFALLENMOD-PREFACE.description.upgraded",
-            AcceptMandate => "SNOWFALLENMOD-ACCEPT_MANDATE.description.upgraded",
-            LiaoYue => "SNOWFALLENMOD-LIAO_YUE.description.upgraded",
-            JinChangJie => "SNOWFALLENMOD-JIN_CHANG_JIE.description.upgraded",
-            CengNing => "SNOWFALLENMOD-CENG_NING.description.upgraded",
-            EJie => "SNOWFALLENMOD-E_JIE.description.upgraded",
+            PickUpFirewood => "SNOWFALLENMOD-XUE_FANG_SHI_XIN.description.upgraded",
+            BurnBook => "SNOWFALLENMOD-XUE_FANG_FEN_SHU.description.upgraded",
+            AzureRiver => "SNOWFALLENMOD-XUE_FANG_WEI_JIANG_SHUI.description.upgraded",
+            Preface => "SNOWFALLENMOD-XUE_FANG_XU_YAN.description.upgraded",
+            AcceptMandate => "SNOWFALLENMOD-XUE_FANG_CHENG_MING.description.upgraded",
+            LiaoYue => "SNOWFALLENMOD-DONG_MING_LIAO_YUE.description.upgraded",
+            JinChangJie => "SNOWFALLENMOD-DONG_MING_JIN_CHANG_JIE.description.upgraded",
+            CengNing => "SNOWFALLENMOD-DONG_MING_CENG_NING.description.upgraded",
+            EJie => "SNOWFALLENMOD-DONG_MING_E_JIE.description.upgraded",
             _ => string.Empty
         };
         if (string.IsNullOrEmpty(locEntryKey))
@@ -138,6 +147,15 @@ public static class CardUpgradeDescriptionPatch
         SetVariable(description, "ReplayEffect", replayCount > 0
             ? $"\n重放{replayCount}。"
             : string.Empty);
+    }
+
+    internal static void ApplyDiscardGrowthArgs(LocString description, IEmberCard ember)
+    {
+        decimal growth = EmberMechanics.DiscardGrowth(ember);
+        if (ember is Ember) SetVariable(description, "Growth", new DynamicVar("Growth", growth));
+        if (ember is Annotation or WordsFlying)
+            SetVariable(description, "DiscardGrowthEffect", growth > 0m
+                ? $"\n进入弃牌堆时伤害增加{growth:0}。" : string.Empty);
     }
 
     private static void SetVariable(

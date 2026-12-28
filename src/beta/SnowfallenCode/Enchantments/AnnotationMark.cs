@@ -67,7 +67,7 @@ public class AnnotationMark : CustomEnchantmentModel
             new LocString("enchantments", "SNOWFALLENMOD-ANNOTATION_MARK.description"),
             LoadIconSafely());
         tip.SetCanonicalModel(canonical);
-        tip.Id = canonical.Id.ToString();
+        // Current HoverTip IDs are immutable; SetCanonicalModel retains inspection identity.
         return tip;
     }
 

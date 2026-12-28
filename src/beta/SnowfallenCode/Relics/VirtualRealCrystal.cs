@@ -4,6 +4,7 @@ using MegaCrit.Sts2.Core.Entities.Relics;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.ValueProps;
+using MegaCrit.Sts2.Core.Saves.Runs;
 using SnowfallenMod.SnowfallenCode.Mechanics;
 using SnowfallenMod.SnowfallenCode.Powers;
 
@@ -11,6 +12,7 @@ namespace SnowfallenMod.SnowfallenCode.Relics;
 
 public class VirtualRealCrystal : SnowfallenRelics
 {
+    [SavedProperty]
     public bool Available { get; set; } = true;
 
     public override RelicRarity Rarity => RelicRarity.Rare;

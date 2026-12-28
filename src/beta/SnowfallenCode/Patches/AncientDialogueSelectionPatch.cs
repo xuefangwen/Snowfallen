@@ -22,7 +22,8 @@ public static class AncientDialogueSelectionPatch
 
         if (!__instance.CharacterDialogues.TryGetValue(
                 snowfallen.Id.Entry,
-                out IReadOnlyList<AncientDialogue> snowfallenDialogues))
+                out IReadOnlyList<AncientDialogue> snowfallenDialogues) ||
+            snowfallenDialogues.Count == 0)
         {
             return;
         }

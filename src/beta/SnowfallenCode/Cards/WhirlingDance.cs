@@ -1,3 +1,5 @@
+#pragma warning disable STS001 // The upstream analyzer derives keys from class names and does not honor BaseLib CustomID.
+// Explicit IDs are checked against cards.json by tools/validate_card_ids.py.
 using MegaCrit.Sts2.Core.Audio.Debug;
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Commands;
@@ -10,6 +12,7 @@ using MegaCrit.Sts2.Core.ValueProps;
 
 namespace SnowfallenMod.SnowfallenCode.Cards;
 
+[BaseLib.Utils.Attributes.CustomID("SNOWFALLENMOD-XUE_FANG_HUI_XUAN_WU")]
 public class WhirlingDance() : SnowfallenCard(
     2,
     CardType.Attack,
@@ -118,3 +121,5 @@ public class WhirlingDance() : SnowfallenCard(
 
 }
 
+
+#pragma warning restore STS001

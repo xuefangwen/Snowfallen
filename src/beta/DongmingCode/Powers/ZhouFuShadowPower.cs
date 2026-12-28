@@ -16,7 +16,14 @@ public sealed class ZhouFuShadowPower : DongmingPower
     public override PowerType Type => PowerType.Buff;
     public override PowerStackType StackType => PowerStackType.Single;
     public override bool OwnerIsSecondaryEnemy => true;
-    [SavedProperty] public uint BoundTargetId { get; private set; }
+    public uint BoundTargetId { get; private set; }
+    // 用有符号整数保存同一组32位，避免原版 SavedProperty 拒绝 uint。
+    [SavedProperty]
+    public int SavedBoundTargetId
+    {
+        get => unchecked((int)BoundTargetId);
+        private set => BoundTargetId = unchecked((uint)value);
+    }
     [SavedProperty] public int InitialMaxHp { get; private set; }
     public void Configure(uint targetId, int initialMaxHp) { AssertMutable(); BoundTargetId = targetId; InitialMaxHp = initialMaxHp; }
     public async Task LoseLifeForAction()
@@ -77,7 +84,7 @@ public sealed class ZhouFuShadowPower : DongmingPower
             _relayingDamage = false;
         }
     }
-    public override async Task AfterDeath(PlayerChoiceContext context, Creature creature, bool prevented, float anim)
+    public override async Task AfterDeath(PlayerChoiceContext context, Creature creature, MegaCrit.Sts2.Core.Models.CardModel source, bool prevented, float anim)
     {
         if (_dying || prevented || creature != Owner || CombatState is null) return;
         Creature target = CombatState.Enemies.FirstOrDefault(x => x.CombatId == BoundTargetId && x.IsAlive);
@@ -131,4 +138,5 @@ public sealed class ZhouFuShadowPower : DongmingPower
         }
     }
 }
+
 

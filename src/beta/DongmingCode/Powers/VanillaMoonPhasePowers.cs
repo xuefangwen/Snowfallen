@@ -1,4 +1,4 @@
-using BaseLib.Abstracts;
+﻿using BaseLib.Abstracts;
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Creatures;
@@ -77,49 +77,8 @@ public sealed class TianZiPower : DongmingPower
     public override PowerStackType StackType => PowerStackType.Counter;
     public override bool ShouldPlayVfx => false;
 
-    public override async Task AfterCardPlayed(
-        PlayerChoiceContext choiceContext,
-        CardPlay cardPlay)
-    {
-        if (cardPlay.Card.Owner != Owner.Player)
-        {
-            return;
-        }
+    // 保留类型供旧存档加载；新规则不再按打出牌数提供收益。
 
-        int rewards = 0;
-        foreach (PurifiedNormality normality in PileType.Hand.GetPile(Owner.Player).Cards
-                     .OfType<PurifiedNormality>())
-        {
-            if (PurifiedVanillaEffects.RecordNormalityCardPlayed(normality) % 3 == 0)
-            {
-                rewards += 1 + YuanShaMechanics.GetExtraTriggerCount(normality);
-            }
-        }
-
-        if (rewards > 0)
-        {
-            Flash();
-            await CardPileCmd.Draw(choiceContext, rewards, Owner.Player, false);
-            await MoonlightMechanics.Gain(Owner.Player, rewards);
-        }
-    }
-
-    public override Task BeforeSideTurnStart(
-        PlayerChoiceContext choiceContext,
-        CombatSide side,
-        IReadOnlyList<Creature> creatures,
-        ICombatState combatState)
-    {
-        if (side == Owner.Side)
-        {
-            foreach (PurifiedNormality normality in Owner.Player.PlayerCombatState.AllCards
-                         .OfType<PurifiedNormality>())
-            {
-                PurifiedVanillaEffects.ResetNormalityCounter(normality);
-            }
-        }
-        return Task.CompletedTask;
-    }
 }
 
 public sealed class LiXiPower : DongmingPower
@@ -152,42 +111,31 @@ public sealed class AnMianPower : DongmingPower
     public override PowerStackType StackType => PowerStackType.Counter;
     public override bool ShouldPlayVfx => false;
 
-    public override async Task BeforeSideTurnStart(
-        PlayerChoiceContext choiceContext,
-        CombatSide side,
-        IReadOnlyList<Creature> creatures,
-        ICombatState combatState)
+    public override async Task BeforeSideTurnStart(PlayerChoiceContext context, CombatSide side,
+        IReadOnlyList<Creature> creatures, ICombatState combatState)
     {
-        if (side != Owner.Side || !creatures.Contains(Owner))
-        {
-            return;
-        }
+        if (side != Owner.Side || !creatures.Contains(Owner)) return;
+        // 旧版本只有一个混合效果：首次加载时由旧效果推进15%记录，避免新效果延迟一回合。
+        bool legacyMixed = !Owner.Powers.OfType<AnMianPlusPower>().Any();
+        if (legacyMixed) await PurifiedVanillaEffects.AdvanceSleepTimers(context, Owner.Player, 15);
+        await PurifiedVanillaEffects.AdvanceSleepTimers(context, Owner.Player, 10);
+    }
+}
 
-        foreach (PurifiedPoorSleep poorSleep in Owner.Player.PlayerCombatState.AllCards
-                     .OfType<PurifiedPoorSleep>())
-        {
-            int due = PurifiedVanillaEffects.AdvancePoorSleep(poorSleep);
-            for (int i = 0; i < due; i++)
-            {
-                decimal amount = Math.Floor(Owner.MaxHp * 0.10m);
-                await CreatureCmd.Heal(Owner, amount);
-                await MoonlightMechanics.Gain(Owner.Player, 4m);
-                DoomPower doom = Owner.Powers.OfType<DoomPower>().FirstOrDefault();
-                if (doom is null)
-                {
-                    continue;
-                }
+public sealed class AnMianPlusPower : DongmingPower
+{
+    public override PowerType Type => PowerType.Buff;
+    public override PowerStackType StackType => PowerStackType.Counter;
+    public override bool ShouldPlayVfx => false;
+    // 安眠+与安眠共用原有图标，不引入新贴图。
+    public override string CustomPackedIconPath => "an_mian_power.png".PowerImagePath();
+    public override string CustomBigIconPath => "an_mian_power.png".BigPowerImagePath();
 
-                await PowerCmd.ModifyAmount(
-                    choiceContext,
-                    doom,
-                    -Math.Min(doom.Amount, amount),
-                    Owner,
-                    poorSleep);
-            }
-        }
-
-        await PurifiedVanillaEffects.SyncAnMianPower(choiceContext, Owner.Player);
+    public override async Task BeforeSideTurnStart(PlayerChoiceContext context, CombatSide side,
+        IReadOnlyList<Creature> creatures, ICombatState combatState)
+    {
+        if (side != Owner.Side || !creatures.Contains(Owner)) return;
+        await PurifiedVanillaEffects.AdvanceSleepTimers(context, Owner.Player, 15);
     }
 }
 

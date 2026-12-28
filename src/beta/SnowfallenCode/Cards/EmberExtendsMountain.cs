@@ -1,3 +1,5 @@
+#pragma warning disable STS001 // The upstream analyzer derives keys from class names and does not honor BaseLib CustomID.
+// Explicit IDs are checked against cards.json by tools/validate_card_ids.py.
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
@@ -8,6 +10,7 @@ using SnowfallenMod.SnowfallenCode.Mechanics;
 
 namespace SnowfallenMod.SnowfallenCode.Cards;
 
+[BaseLib.Utils.Attributes.CustomID("SNOWFALLENMOD-XUE_FANG_JIN_YAN_SHAN")]
 public class EmberExtendsMountain() : SnowfallenCard(
     3,
     CardType.Attack,
@@ -21,7 +24,7 @@ public class EmberExtendsMountain() : SnowfallenCard(
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
-        new DamageVar(10m, ValueProp.Move),
+        new DamageVar(5m, ValueProp.Move),
         new CardsVar(2),
         new ExtraDamageVar(7m)
     ];
@@ -48,3 +51,5 @@ public class EmberExtendsMountain() : SnowfallenCard(
 }
 
 
+
+#pragma warning restore STS001

@@ -1,4 +1,4 @@
-using MegaCrit.Sts2.Core.Commands;
+﻿using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Players;
@@ -21,6 +21,13 @@ public static class CanXingMechanics
 	private static readonly Dictionary<CardModel, Dictionary<Creature, decimal>> PendingContributions =
 		new(ReferenceEqualityComparer.Instance);
 
+	public static void Clear(Player player)
+    {
+        ActiveResourceSpends.Remove(player);
+        foreach (var card in PendingContributions.Keys.Where(c => c.Owner == player).ToArray())
+            PendingContributions.Remove(card);
+    }
+
 	public static void BeginResourceSpend(CardModel card)
 	{
 		if (card.Owner is not null)
@@ -29,7 +36,7 @@ public static class CanXingMechanics
 		}
 	}
 
-	public static bool TryDeferStarsSpent(
+	public static bool TryDeferMoonlightSpent(
 		CanXingPower power,
 		int amount,
 		Player player)

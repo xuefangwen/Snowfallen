@@ -92,6 +92,11 @@ public static class MoonPhaseMechanics
                      .ToList())
         {
             await listener.OnCombatPhaseFlipped(choiceContext);
+            // 凝渊其他牌翻转获得两层，自身翻转总共三层。
+            if (listener is SnowfallenMod.DongmingCode.Cards.NingYuan)
+                await listener.OnCombatPhaseFlipped(choiceContext);
+            if (listener is SnowfallenMod.DongmingCode.Cards.NingYuan && ReferenceEquals(listener, flippedCard))
+                await listener.OnCombatPhaseFlipped(choiceContext);
         }
     }
 
@@ -115,10 +120,10 @@ public static class MoonPhaseMechanics
         MoonPhase phase)
     {
         string descriptionKey = phase == MoonPhase.Bright
-            ? "SNOWFALLENMOD-DONGMING_MOON_PHASE.bright"
-            : "SNOWFALLENMOD-DONGMING_MOON_PHASE.dark";
+            ? "SNOWFALLENMOD-DONG_MING_YUE_XIANG.bright"
+            : "SNOWFALLENMOD-DONG_MING_YUE_XIANG.dark";
         return new HoverTip(
-            new LocString("cards", "SNOWFALLENMOD-DONGMING_MOON_PHASE.title"),
+            new LocString("cards", "SNOWFALLENMOD-DONG_MING_YUE_XIANG.title"),
             new LocString("cards", descriptionKey));
     }
 

@@ -228,20 +228,23 @@ public class MistCloud : SnowfallenRelics
 public class SheepWolfDoll : SnowfallenRelics
 {
     public override RelicRarity Rarity => RelicRarity.Common;
-    public bool PendingNextCombatReward { get; set; }
+    public override bool HasUponPickupEffect => true;
 
-    public override Task AfterObtained()
+    public override async Task AfterObtained()
     {
-        PendingNextCombatReward = true;
-        return Task.CompletedTask;
+        List<CardModel> offered = CreatePickupChoices();
+        if (offered.Count == 0) return;
+        CardModel selected = await CardSelectCmd.FromChooseACardScreen(
+            new BlockingPlayerChoiceContext(), offered, Owner, canSkip: true);
+        if (selected is not null)
+        {
+            await CardPileCmd.Add(selected, PileType.Deck);
+        }
     }
 
-    public override Task AfterCombatVictory(CombatRoom room)
+    internal List<CardModel> CreatePickupChoices()
     {
-        if (!PendingNextCombatReward || Owner is null)
-            return Task.CompletedTask;
-        PendingNextCombatReward = false;
-        List<CardModel> attacks = Owner.Character.CardPool.AllCards
+        List<CardModel> attacks = ModelDb.Character<SnowfallenMod.SnowfallenCode.Character.Snowfallen>().CardPool.AllCards
             .Where(card => card.Type == CardType.Attack &&
                            card.Rarity is not CardRarity.Token)
             .ToList();
@@ -250,41 +253,30 @@ public class SheepWolfDoll : SnowfallenRelics
             .ToList();
         if (rareAttacks.Count == 0)
         {
-            return Task.CompletedTask;
+            return [];
         }
 
-        List<CardModel> selectedModels = CardFactory.GetDistinctForCombat(
-                Owner,
-                rareAttacks,
-                1,
-                Owner.RunState.Rng.Niche)
-            .ToList();
-        selectedModels.AddRange(CardFactory.GetDistinctForCombat(
-            Owner,
-            attacks.Where(card =>
-                selectedModels.All(existing => existing.Id != card.Id)),
-            Math.Min(2, attacks.Count - selectedModels.Count),
-            Owner.RunState.Rng.Niche));
+        // Pickup also happens outside combat; combat-only generation requires a live CombatState.
+        List<CardModel> selectedModels = [Owner.RunState.Rng.Niche.NextItem(rareAttacks)];
+        List<CardModel> remaining = attacks
+            .Where(card => selectedModels.All(existing => existing.Id != card.Id))
+            .DistinctBy(card => card.Id).ToList();
+        while (selectedModels.Count < 3 && remaining.Count > 0)
+        {
+            CardModel next = Owner.RunState.Rng.Niche.NextItem(remaining);
+            selectedModels.Add(next);
+            remaining.Remove(next);
+        }
 
         List<CardModel> offered = selectedModels
-            .Select(Owner.RunState.CloneCard)
+            .Select(card => Owner.RunState.CreateCard(card, Owner))
             .ToList();
         foreach (CardModel card in offered.Where(card => card.IsUpgradable))
         {
             CardCmd.Upgrade(card);
         }
 
-        CardReward reward = new(
-            offered,
-            CardCreationSource.Other,
-            Owner,
-            null,
-            null)
-        {
-            CanSkip = true
-        };
-        room.AddExtraReward(Owner, reward);
-        return Task.CompletedTask;
+        return offered;
     }
 }
 
@@ -639,7 +631,7 @@ public class Tablet : SnowfallenSharedRelic
     public override RelicRarity Rarity => RelicRarity.Shop;
     public override bool IsUsedUp => !Available;
 
-    public override bool IsAllowed(IRunState runState)
+    protected override bool IsAllowedInternal(IRunState runState)
     {
         return runState.Players.Count == 1;
     }

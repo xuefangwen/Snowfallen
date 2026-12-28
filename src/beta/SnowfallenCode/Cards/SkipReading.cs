@@ -1,3 +1,5 @@
+#pragma warning disable STS001 // The upstream analyzer derives keys from class names and does not honor BaseLib CustomID.
+// Explicit IDs are checked against cards.json by tools/validate_card_ids.py.
 using MegaCrit.Sts2.Core.CardSelection;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
@@ -11,6 +13,7 @@ using SnowfallenMod.SnowfallenCode.Powers;
 namespace SnowfallenMod.SnowfallenCode.Cards;
 
 [BaseLib.Utils.Pool(typeof(SnowfallenMod.SnowfallenCode.Character.RetiredSnowfallenCardPool))]
+[BaseLib.Utils.Attributes.CustomID("SNOWFALLENMOD-XUE_FANG_TIAO_DU")]
 public class SkipReading() : SnowfallenCard(
     1,
     CardType.Skill,
@@ -131,3 +134,5 @@ public class SkipReading() : SnowfallenCard(
     }
 }
 
+
+#pragma warning restore STS001

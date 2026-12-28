@@ -23,6 +23,7 @@ public class ChuEPower : DongmingPower
             return;
         }
 
+        if (await SnowfallenMod.DongmingCode.Mechanics.HuangZaiClearMechanics.Convert(choiceContext, Owner, Amount, null)) return;
         DoomPower doom = Owner.Powers.OfType<DoomPower>().FirstOrDefault();
         if (doom is null)
         {

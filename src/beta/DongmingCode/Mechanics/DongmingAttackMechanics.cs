@@ -71,6 +71,7 @@ public static class DongmingAttackMechanics
             return;
         }
 
+        if (await HuangZaiClearMechanics.Convert(choiceContext, owner.Creature, amount, source)) return;
         decimal remaining = amount;
         foreach (PowerModel power in owner.Creature.Powers
                      .Where(power =>
@@ -105,6 +106,7 @@ public static class DongmingAttackMechanics
             return;
         }
 
+        if (await HuangZaiClearMechanics.Convert(choiceContext, owner.Creature, amount, source)) return;
         DoomPower doom = owner.Creature.Powers
             .OfType<DoomPower>()
             .FirstOrDefault();

@@ -1,0 +1,11 @@
+using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Localization.DynamicVars;
+using MegaCrit.Sts2.Core.ValueProps;
+namespace SnowfallenMod.SnowfallenCode.Orange;
+public static class OrangeCardData {
+private static readonly (int G,int I,string Name,int Base,int Up)[] Data=[(0,0,"Damage",6,9),(0,1,"Damage",9,10),(0,1,"D1",9,10),(0,27,"Damage",10,11),(0,3,"Damage",9,9),(0,4,"Damage",0,7),(0,5,"Damage",2,3),(0,6,"Damage",12,15),(0,7,"Damage",6,8),(0,8,"Damage",9,12),(0,9,"Damage",9,10),(0,10,"Damage",8,10),(0,10,"D1",5,5),(0,11,"Damage",7,9),(0,2,"Damage",8,8),(0,28,"Damage",3,4),(0,12,"Damage",7,8),(0,12,"D1",3,4),(0,13,"Damage",9,10),(0,13,"D1",4,5),(0,14,"Damage",13,15),(0,14,"D1",11,12),(0,15,"Damage",9,9),(0,16,"Damage",20,20),(0,17,"Damage",5,5),(0,18,"Damage",4,4),(0,19,"Damage",1,1),(0,20,"Damage",1,2),(0,21,"Damage",7,9),(0,22,"Damage",9,9),(0,22,"D1",12,12),(0,23,"Damage",10,12),(0,24,"Damage",6,8),(0,25,"Damage",16,32),(0,25,"D1",8,16),(0,25,"D2",4,8),(0,25,"D3",2,4),(0,25,"D4",1,2),(0,25,"D5",1,1),(0,26,"Damage",4,6),(0,26,"D1",4,6),(1,0,"Block",5,8),(1,2,"Block",7,8),(1,3,"Block",6,9),(1,26,"Block",10,12),(1,6,"Block",7,8),(1,6,"B1",5,6),(1,8,"Block",0,4),(1,9,"Block",3,5),(1,10,"Block",3,5),(1,22,"Block",6,8),(1,22,"B1",4,5),(1,27,"Block",8,10),(1,28,"Block",8,10),(1,23,"Block",10,12),(1,23,"B1",4,5),(1,11,"Block",8,10),(1,12,"Block",7,9),(1,12,"B1",3,5),(1,13,"Block",12,14),(1,17,"Block",10,12),(1,21,"Block",10,12),(2,0,"Block",3,4),(2,1,"Block",3,5),(2,4,"Damage",2,3),(2,4,"D1",2,3)];
+public static int[] Blocks(int g,int i,bool up)=>Data.Where(x=>x.G==g && x.I==i && x.Name.StartsWith("B")).Select(x=>up?x.Up:x.Base).ToArray();
+public static IEnumerable<DynamicVar> Vars(int g,int i)=>Data.Where(x=>x.G==g && x.I==i).Select(x=>x.Name.StartsWith("D")?(DynamicVar)new DamageVar(x.Name,x.Base,ValueProp.Move):new BlockVar(x.Name,x.Base,ValueProp.Move));
+public static void Upgrade(CardModel c,int g,int i){foreach(var x in Data.Where(x=>x.G==g && x.I==i))c.DynamicVars[x.Name].UpgradeValueBy(x.Up-x.Base);}
+public static decimal Resolve(CardModel c,int g,int i,int value,bool damage){foreach(var x in Data.Where(x=>x.G==g && x.I==i && x.Name.StartsWith(damage?"D":"B")))if((c.IsUpgraded?x.Up:x.Base)==value)return c.DynamicVars[x.Name].BaseValue;return value;}
+}

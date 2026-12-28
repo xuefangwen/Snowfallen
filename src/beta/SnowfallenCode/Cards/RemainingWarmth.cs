@@ -1,3 +1,5 @@
+#pragma warning disable STS001 // The upstream analyzer derives keys from class names and does not honor BaseLib CustomID.
+// Explicit IDs are checked against cards.json by tools/validate_card_ids.py.
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.CardSelection;
 using MegaCrit.Sts2.Core.Entities.Cards;
@@ -14,6 +16,7 @@ namespace SnowfallenMod.SnowfallenCode.Cards;
 
 // 注意：烬衣与余温的"实际效果"已按需求整体对调——卡名、卡面、费用、稀有度不变，
 // 所以余温现在执行原本烬衣的效果（从弃牌堆取牌并给予活力），烬衣执行原本余温的效果。
+[BaseLib.Utils.Attributes.CustomID("SNOWFALLENMOD-XUE_FANG_YU_WEN")]
 public class RemainingWarmth() : SnowfallenCard(
     1,
     CardType.Skill,
@@ -73,3 +76,5 @@ public class RemainingWarmth() : SnowfallenCard(
     }
 }
 
+
+#pragma warning restore STS001

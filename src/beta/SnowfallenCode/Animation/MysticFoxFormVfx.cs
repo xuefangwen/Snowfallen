@@ -21,32 +21,15 @@ internal partial class MysticFoxFormVfx : NFormVfx
         "res://Snowfallen/Images/Vfx/MysticFox/mystic_fox_water_spirit_v2.png";
     internal const float SpiritOpacity = 0.4f;
     private const float EchoPeriod = 2.3f;
-    private const float WaterPulseDuration = 1.15f;
-    internal const string TidalTexturePath =
-        "res://Snowfallen/Images/Vfx/MysticFox/mystic_fox_tidal_ring_v1.png";
-    internal const string TidalShaderPath =
-        "res://Snowfallen/Images/Vfx/MysticFox/mystic_fox_tidal_ring.gdshader";
-    private static Texture2D _spiritTexture;
-    private static Texture2D _tidalTexture;
-    private static Shader _tidalShader;
+    private MysticFoxSpiritRig _spirit;
+    private float _motionTime;
     private Creature _creature;
     private NCreatureVisuals _visuals;
     private GpuParticles2D _waterBurst;
     private Node2D _frontWater;
-    private Sprite2D _spiritEcho;
+    private MysticFoxSpiritRig _spiritEcho;
     private float _echoTime;
-    private readonly List<WaterPulse> _waterPulses = [];
-
-    private sealed class WaterPulse
-    {
-        public Node2D Root;
-        public Node2D FrontRoot;
-        public Sprite2D Ring;
-        public Sprite2D FrontRing;
-        public ShaderMaterial BackMaterial;
-        public ShaderMaterial FrontMaterial;
-        public float Age;
-    }
+    private readonly List<MysticFoxRipplePulse> _waterPulses = [];
 
     internal static MysticFoxFormVfx Ensure(Creature owner) =>
         TestMode.IsOn ? null : Ensure(NCombatRoom.Instance?.GetCreatureNode(owner));
@@ -98,48 +81,19 @@ internal partial class MysticFoxFormVfx : NFormVfx
 
     private void BuildVisuals()
     {
-        // Load raw bytes: the release pack deliberately includes the original RGBA
-        // PNG, so this does not rely on a developer's .godot texture import cache.
-        if (_spiritTexture is null)
-        {
-            using var image = Image.LoadFromFile(SpiritPath);
-            if (image is null || image.IsEmpty())
-                throw new InvalidOperationException($"Missing Mystic Fox texture: {SpiritPath}");
-            _spiritTexture = ImageTexture.CreateFromImage(image);
-        }
-        if (_tidalTexture is null)
-        {
-            using var image = Image.LoadFromFile(TidalTexturePath);
-            if (image is null || image.IsEmpty())
-                throw new InvalidOperationException($"Missing tidal water texture: {TidalTexturePath}");
-            _tidalTexture = ImageTexture.CreateFromImage(image);
-        }
-        if (_tidalShader is null)
-        {
-            string code = Godot.FileAccess.GetFileAsString(TidalShaderPath);
-            if (string.IsNullOrWhiteSpace(code))
-                throw new InvalidOperationException($"Missing tidal water shader: {TidalShaderPath}");
-            _tidalShader = new Shader { Code = code };
-        }
+        MysticFoxRipplePulse.Preload();
         _frontWater = new Node2D { Name = "MysticFoxFrontWater" };
         AddChild(_frontWater);
 
-        // Independent low-opacity echo: the actual fox never fades out.
-        _spiritEcho = new Sprite2D
-        {
-            Name = "FoxSpiritEcho", Texture = _spiritTexture,
-            Position = new Vector2(-65, -165),
-            Scale = Vector2.One * (350f / _spiritTexture.GetWidth()),
-            SelfModulate = new Color(1, 1, 1, 0)
-        };
+        // Each fox, including its echo, owns eight independently weighted bone chains.
+        _spiritEcho = new MysticFoxSpiritRig { Name = "FoxSpiritEcho", Home = new Vector2(-65, -165) };
         AddChild(_spiritEcho);
-        AddChild(new Sprite2D
-        {
-            Name = "FoxSpirit", Texture = _spiritTexture,
-            Position = new Vector2(-65, -165),
-            Scale = Vector2.One * (350f / _spiritTexture.GetWidth()),
-            SelfModulate = new Color(1, 1, 1, SpiritOpacity)
-        });
+        _spiritEcho.Build(350f, 0);
+        _spiritEcho.Pose(0);
+        _spirit = new MysticFoxSpiritRig { Name = "FoxSpirit", Home = new Vector2(-65, -165) };
+        AddChild(_spirit);
+        _spirit.Build(350f, SpiritOpacity);
+        _spirit.Pose(0);
 
         // These are the very same two material resources used by Demon Form.
         // Duplicate before changing uniforms; vanilla and other players stay intact.
@@ -243,72 +197,36 @@ internal partial class MysticFoxFormVfx : NFormVfx
     {
         if (_waterPulses.Count == 3)
         {
-            FreeWaterPulse(_waterPulses[0]);
+            _waterPulses[0].Release();
             _waterPulses.RemoveAt(0);
         }
-        var root = new Node2D { Name = "OutwardWaterPulse", Position = new Vector2(0, -15) };
-        var frontRoot = new Node2D { Name = "FrontWaterPulse", Position = root.Position };
-        var backMaterial = new ShaderMaterial { Shader = _tidalShader };
-        var frontMaterial = new ShaderMaterial { Shader = _tidalShader };
-        backMaterial.SetShaderParameter("half_select", -1);
-        frontMaterial.SetShaderParameter("half_select", 1);
-        var ring = new Sprite2D { Name = "TidalWaterBack", Texture = _tidalTexture, Material = backMaterial };
-        var frontRing = new Sprite2D { Name = "TidalWaterFront", Texture = _tidalTexture, Material = frontMaterial };
-        root.AddChild(ring);
-        frontRoot.AddChild(frontRing);
-        AddChild(root);
-        _frontWater.AddChild(frontRoot);
-        var pulse = new WaterPulse
-        {
-            Root = root, FrontRoot = frontRoot, Ring = ring, FrontRing = frontRing,
-            BackMaterial = backMaterial, FrontMaterial = frontMaterial
-        };
-        _waterPulses.Add(pulse);
-        UpdateWaterPulse(pulse);
-    }
-
-    private static void UpdateWaterPulse(WaterPulse pulse)
-    {
-        float progress = Mathf.Clamp(pulse.Age / WaterPulseDuration, 0, 1);
-        float expansion = 1 - Mathf.Pow(1 - progress, 1.6f);
-        float width = Mathf.Lerp(150, 530, expansion);
-        pulse.Ring.Scale = pulse.FrontRing.Scale = Vector2.One * (width / _tidalTexture.GetWidth());
-        float opacity = Mathf.SmoothStep(0, 0.12f, progress) * (1 - Mathf.SmoothStep(0.3f, 1, progress)) * 0.8f;
-        pulse.BackMaterial.SetShaderParameter("phase", pulse.Age);
-        pulse.FrontMaterial.SetShaderParameter("phase", pulse.Age);
-        pulse.BackMaterial.SetShaderParameter("opacity", opacity);
-        pulse.FrontMaterial.SetShaderParameter("opacity", opacity);
-    }
-
-    private static void FreeWaterPulse(WaterPulse pulse)
-    {
-        pulse.Root.Hide();
-        pulse.FrontRoot.Hide();
-        pulse.Root.QueueFree();
-        pulse.FrontRoot.QueueFree();
+        _waterPulses.Add(new MysticFoxRipplePulse(this, _frontWater));
     }
 
     private void AdvanceSpectralMotion(float delta)
     {
         if (!_isActive) return;
+        _motionTime = (_motionTime + delta) % 8.4f;
+        _spirit?.Pose(_motionTime);
+        _spiritEcho?.Pose(_motionTime);
         _echoTime = (_echoTime + delta) % EchoPeriod;
         float progress = _echoTime / EchoPeriod;
         if (_spiritEcho is not null)
         {
-            _spiritEcho.Scale = Vector2.One * (350f / _spiritTexture.GetWidth()) * Mathf.Lerp(1, 1.25f, progress);
+            _spiritEcho.Scale = _spirit.Scale * Mathf.Lerp(1, 1.25f, progress);
             float fadeIn = Mathf.Min(progress / 0.07f, 1);
-            _spiritEcho.SelfModulate = new Color(1, 1, 1, 0.18f * fadeIn * Mathf.Pow(1 - progress, 1.6f));
+            _spiritEcho.Modulate = new Color(1, 1, 1, 0.18f * fadeIn * Mathf.Pow(1 - progress, 1.6f));
         }
         for (int i = _waterPulses.Count - 1; i >= 0; i--)
         {
             var pulse = _waterPulses[i];
             pulse.Age += delta;
-            if (pulse.Age >= WaterPulseDuration)
+            if (pulse.Age >= MysticFoxRipplePulse.Duration)
             {
-                FreeWaterPulse(pulse);
+                pulse.Release();
                 _waterPulses.RemoveAt(i);
             }
-            else UpdateWaterPulse(pulse);
+            else pulse.Update();
         }
     }
 

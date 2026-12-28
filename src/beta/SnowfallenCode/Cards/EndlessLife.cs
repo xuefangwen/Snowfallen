@@ -1,3 +1,5 @@
+#pragma warning disable STS001 // The upstream analyzer derives keys from class names and does not honor BaseLib CustomID.
+// Explicit IDs are checked against cards.json by tools/validate_card_ids.py.
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
@@ -7,6 +9,7 @@ using SnowfallenMod.SnowfallenCode.Powers;
 
 namespace SnowfallenMod.SnowfallenCode.Cards;
 
+[BaseLib.Utils.Attributes.CustomID("SNOWFALLENMOD-XUE_FANG_SHENG_SHENG_BU_XI")]
 public class EndlessLife() : SnowfallenCard(
     1,
     CardType.Power,
@@ -20,8 +23,9 @@ public class EndlessLife() : SnowfallenCard(
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
-        new HealVar(3m),
-        new DynamicVar("Strength", 2m)
+        new HealVar(4m),
+        new DynamicVar("Strength", 2m),
+        new DynamicVar("Triggers", 1m)
     ];
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
@@ -49,6 +53,9 @@ public class EndlessLife() : SnowfallenCard(
     protected override void OnUpgrade()
     {
         DynamicVars.Heal.UpgradeValueBy(2m);
+        DynamicVars["Triggers"].UpgradeValueBy(1m);
     }
 }
 
+
+#pragma warning restore STS001

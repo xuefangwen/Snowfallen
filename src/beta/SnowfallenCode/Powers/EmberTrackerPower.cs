@@ -8,6 +8,7 @@ using MegaCrit.Sts2.Core.Entities.Powers;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Saves.Runs;
 using SnowfallenMod.SnowfallenCode.Cards;
 using SnowfallenMod.SnowfallenCode.Mechanics;
 
@@ -19,6 +20,21 @@ public class EmberTrackerPower : SnowfallenPower
     public int GeneratedThisCombat { get; private set; }
     public int ExhaustedThisCombat { get; private set; }
     public decimal GlobalPlayGrowthBonus { get; private set; }
+    [SavedProperty] public int GatherGrowthApplications { get; set; }
+    [SavedProperty] public int GatherGrowthBonus { get; set; }
+
+    internal bool TryAddGatherGrowth(int amount)
+    {
+        if (GatherGrowthApplications >= 2 || amount <= 0) return false;
+        GatherGrowthApplications++;
+        GatherGrowthBonus += amount;
+        // 只刷新现有卡面的文字；不新建可见buff，也不立即增加当前伤害。
+        if (Owner.Player?.PlayerCombatState is not null)
+            foreach (var ember in Owner.Player.PlayerCombatState.AllCards.OfType<IEmberCard>().ToList())
+                SnowfallenMod.DongmingCode.Mechanics.MoonPhaseMechanics.RefreshCardVisuals(ember.Card);
+        return true;
+    }
+
 
     private long _nextMergeOrder;
     private readonly HashSet<IEmberCard> _fusionReservations =
@@ -156,6 +172,7 @@ public class EmberTrackerPower : SnowfallenPower
             return;
         }
 
+        using var selectionScope = SnowfallenMod.SnowfallenCode.Patches.EmberFusionSelectionScope.Enter(Owner.Player);
         _isResolvingEndTurnFusion = true;
         _fusionResolvedThisTurn = true;
         IEmberCard subject = null;
@@ -176,7 +193,7 @@ public class EmberTrackerPower : SnowfallenPower
                     new CardSelectorPrefs(
                         new LocString(
                             "cards",
-                            "SNOWFALLENMOD-EMBER.fusionSubjectPrompt"),
+                            "SNOWFALLENMOD-XUE_FANG_YU_JIN.fusionSubjectPrompt"),
                         1,
                         1)))
                 .OfType<IEmberCard>()
@@ -213,7 +230,7 @@ public class EmberTrackerPower : SnowfallenPower
                     new CardSelectorPrefs(
                         new LocString(
                             "cards",
-                            "SNOWFALLENMOD-EMBER.fusionMaterialPrompt"),
+                            "SNOWFALLENMOD-XUE_FANG_YU_JIN.fusionMaterialPrompt"),
                         0,
                         maximumMaterials)))
                 .OfType<IEmberCard>()

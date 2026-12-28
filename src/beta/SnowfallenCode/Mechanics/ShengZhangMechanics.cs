@@ -203,9 +203,7 @@ public static class ShengZhangMechanics
             if (hpLoss > 0)
             {
                 await CreatureCmd.TriggerAnim(creature, "Hit", 0f);
-                creature.LoseHpInternal(
-                    hpLoss,
-                    ValueProp.Unblockable | ValueProp.Unpowered);
+                creature.LoseHpInternal(hpLoss, dryRun: false);
             }
 
             if (creature.IsDead)

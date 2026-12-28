@@ -1,4 +1,4 @@
-using BaseLib.Abstracts;
+﻿using BaseLib.Abstracts;
 using Godot;
 using MegaCrit.Sts2.Core.Assets;
 using MegaCrit.Sts2.Core.Entities.Cards;
@@ -15,7 +15,8 @@ public class DongmingCardPool : CustomCardPoolModel
 
     public override IEnumerable<CardModel> AllCards =>
         base.AllCards
-            .Where(card => card is not CanGuang and not ZhaoYing and not CanXing)
+            .Where(card => card is not CanGuang and not ZhaoYing and not CanXing
+                and not CengNing and not ShuangZhou)
             .Where(card => card is not ZhuiYi and not LunHui and not EZhao
                 and not XuZai and not XiangCan and not FuHua
                 and not TongMing and not MingJie);

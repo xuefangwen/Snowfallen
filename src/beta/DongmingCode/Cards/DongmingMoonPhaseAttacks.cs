@@ -1,4 +1,6 @@
-﻿using MegaCrit.Sts2.Core.Commands;
+#pragma warning disable STS001 // The upstream analyzer derives keys from class names and does not honor BaseLib CustomID.
+// Explicit IDs are checked against cards.json by tools/validate_card_ids.py.
+using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
@@ -14,6 +16,7 @@ using SnowfallenMod.SnowfallenCode.Powers;
 
 namespace SnowfallenMod.DongmingCode.Cards;
 
+[BaseLib.Utils.Attributes.CustomID("SNOWFALLENMOD-DONG_MING_ZHOU_JI")]
 public class ZhouJi() : MoonPhaseCard(
     1,
     CardType.Attack,
@@ -28,7 +31,7 @@ public class ZhouJi() : MoonPhaseCard(
     public override bool CanBeGeneratedInCombat => false;
     public override bool CanBeGeneratedByModifiers => false;
 
-    public override int CanonicalStarCost => 1;
+    public override int CanonicalMoonlightCost => 1;
 
     protected override IEnumerable<IHoverTip> AdditionalMoonPhaseHoverTips =>
     [
@@ -40,7 +43,7 @@ public class ZhouJi() : MoonPhaseCard(
     [
         new DamageVar("BrightDamage", 9m, ValueProp.Move),
         new DamageVar("DarkDamage", 9m, ValueProp.Move),
-        new IntVar("BrightCurse", 4m),
+        new IntVar("BrightCurse", 5m),
         new IntVar("DoomReduction", 6m)
     ];
 
@@ -85,6 +88,7 @@ public class ZhouJi() : MoonPhaseCard(
     }
 }
 
+[BaseLib.Utils.Attributes.CustomID("SNOWFALLENMOD-DONG_MING_E_ZHOU")]
 public class EZhou() : MoonPhaseCard(
     1,
     CardType.Attack,
@@ -96,7 +100,7 @@ public class EZhou() : MoonPhaseCard(
     protected override bool ShowExhaustionPursuitInPhaseDescription => false;
     protected override bool HasExhaustionPursuit(MoonPhase phase) =>
         true;
-    public override int CanonicalStarCost => 1;
+    public override int CanonicalMoonlightCost => 1;
 
     protected override IEnumerable<IHoverTip> AdditionalMoonPhaseHoverTips =>
     [
@@ -109,7 +113,7 @@ public class EZhou() : MoonPhaseCard(
     [
         new DamageVar("BrightDamage", 15m, ValueProp.Move),
         new DamageVar("DarkDamage", 15m, ValueProp.Move),
-        new IntVar("BrightCurse", 4m),
+        new IntVar("BrightCurse", 5m),
         new IntVar("BrightDebilitate", 3m),
         new IntVar("BrightWeak", 3m),
         new IntVar("DoomReduction", 10m)
@@ -178,6 +182,7 @@ public class EZhou() : MoonPhaseCard(
     }
 }
 
+[BaseLib.Utils.Attributes.CustomID("SNOWFALLENMOD-DONG_MING_CUI_YUE")]
 public class CuiYue() : MoonPhaseCard(
     1,
     CardType.Attack,
@@ -186,7 +191,7 @@ public class CuiYue() : MoonPhaseCard(
     MoonPhase.Bright)
 {
     protected override bool ShowOtherPhaseInHoverTipOnly => true;
-    public override int CanonicalStarCost => 2;
+    public override int CanonicalMoonlightCost => 2;
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
@@ -220,6 +225,7 @@ public class CuiYue() : MoonPhaseCard(
     }
 }
 
+[BaseLib.Utils.Attributes.CustomID("SNOWFALLENMOD-DONG_MING_SHI_YAN")]
 public class ShiYan() : DongmingCard(
     2,
     CardType.Attack,
@@ -260,6 +266,7 @@ public class ShiYan() : DongmingCard(
         DynamicVars.Damage.UpgradeValueBy(4m);
 }
 
+[BaseLib.Utils.Attributes.CustomID("SNOWFALLENMOD-DONG_MING_YIN_XUE")]
 public class YinXue() : MoonPhaseCard(
     1,
     CardType.Attack,
@@ -323,6 +330,7 @@ public class YinXue() : MoonPhaseCard(
     }
 }
 
+[BaseLib.Utils.Attributes.CustomID("SNOWFALLENMOD-DONG_MING_PING_XIN")]
 public class PingXin() : MoonPhaseCard(
     1,
     CardType.Attack,
@@ -331,7 +339,7 @@ public class PingXin() : MoonPhaseCard(
     MoonPhase.Bright)
 {
     protected override bool ShowOtherPhaseInHoverTipOnly => true;
-    public override int CanonicalStarCost => 1;
+    public override int CanonicalMoonlightCost => 1;
 
     protected override IEnumerable<IHoverTip> AdditionalMoonPhaseHoverTips =>
         [HoverTipFactory.FromPower<DoomPower>()];
@@ -384,135 +392,51 @@ public class PingXin() : MoonPhaseCard(
     }
 }
 
-public class NingYuan() : MoonPhaseCard(
-    1,
-    CardType.Attack,
-    CardRarity.Rare,
-    TargetType.AnyEnemy,
-    MoonPhase.Bright), ICombatPhaseFlipListener
+[BaseLib.Utils.Attributes.CustomID("SNOWFALLENMOD-DONG_MING_NING_YUAN")]
+public class NingYuan() : MoonPhaseCard(1, CardType.Attack, CardRarity.Rare, TargetType.AnyEnemy, MoonPhase.Bright), ICombatPhaseFlipListener
 {
     protected override bool ShowOtherPhaseInHoverTipOnly => true;
+    protected override IEnumerable<IHoverTip> AdditionalMoonPhaseHoverTips =>
+        [new HoverTip(
+            new MegaCrit.Sts2.Core.Localization.LocString("cards", "SNOWFALLENMOD-DONG_MING_NING_YUAN.pursuit.title"),
+            new MegaCrit.Sts2.Core.Localization.LocString("cards", "SNOWFALLENMOD-DONG_MING_NING_YUAN.pursuit.description"))];
+    private static readonly string[] PursuitKeys = ["BrightDamageStacks", "BrightHitStacks", "BrightStrengthStacks", "DarkVulnerableStacks", "DarkWeakStacks", "DarkDexterityStacks", "PoisonStacks", "DoomStacks"];
     protected override IEnumerable<DynamicVar> CanonicalVars =>
-    [
-        new DamageVar(8m, ValueProp.Move),
-        new IntVar("BrightFlipCount", 0m),
-        new IntVar("DarkFlipCount", 0m),
-        new IntVar("BrightDamageStacks", 0m),
-        new IntVar("BrightHitStacks", 0m),
-        new IntVar("BrightStrengthStacks", 0m),
-        new IntVar("DarkVulnerableStacks", 0m),
-        new IntVar("DarkWeakStacks", 0m),
-        new IntVar("DarkDexterityStacks", 0m)
-    ];
-
-    protected override async Task OnPlay(
-        PlayerChoiceContext choiceContext,
-        CardPlay cardPlay)
+        [new DamageVar(6m, ValueProp.Move), new IntVar("BrightFlipCount", 0m), new IntVar("DarkFlipCount", 0m),
+         new IntVar("BrightDamageStacks", 0m), new IntVar("BrightHitStacks", 0m), new IntVar("BrightStrengthStacks", 0m),
+         new IntVar("DarkVulnerableStacks", 0m), new IntVar("DarkWeakStacks", 0m), new IntVar("DarkDexterityStacks", 0m),
+         new IntVar("PoisonStacks", 0m), new IntVar("DoomStacks", 0m)];
+    [MegaCrit.Sts2.Core.Saves.Runs.SavedProperty]
+    public int[] PursuitCounts
     {
-        ArgumentNullException.ThrowIfNull(cardPlay.Target);
-        bool bright = CurrentMoonPhase == MoonPhase.Bright;
-        decimal damage = DynamicVars.Damage.BaseValue +
-                         (bright
-                             ? DynamicVars["BrightDamageStacks"].BaseValue * 5m
-                             : 0m);
-        int hitCount = 1 + (bright
-            ? DynamicVars["BrightHitStacks"].IntValue
-            : 0);
-        await DamageCmd.Attack(damage)
-            .FromCard(this, cardPlay)
-            .Targeting(cardPlay.Target)
-            .WithHitCount(hitCount)
-            .WithHitFx("vfx/vfx_attack_slash", null, "slash_attack.mp3")
-            .Execute(choiceContext);
-
-        if (bright &&
-            DynamicVars["BrightStrengthStacks"].IntValue > 0)
-        {
-            await PowerCmd.Apply<StrengthPower>(
-                choiceContext,
-                Owner.Creature,
-                DynamicVars["BrightStrengthStacks"].BaseValue,
-                Owner.Creature,
-                this);
-        }
-        if (!bright &&
-            DynamicVars["DarkDexterityStacks"].IntValue > 0)
-        {
-            await PowerCmd.Apply<DexterityPower>(
-                choiceContext,
-                Owner.Creature,
-                DynamicVars["DarkDexterityStacks"].BaseValue,
-                Owner.Creature,
-                this);
-        }
-        if (!bright &&
-            DynamicVars["DarkVulnerableStacks"].IntValue > 0)
-            await PowerCmd.Apply<VulnerablePower>(
-                choiceContext,
-                cardPlay.Target,
-                DynamicVars["DarkVulnerableStacks"].BaseValue,
-                Owner.Creature,
-                this);
-        if (!bright &&
-            DynamicVars["DarkWeakStacks"].IntValue > 0)
-            await PowerCmd.Apply<WeakPower>(
-                choiceContext,
-                cardPlay.Target,
-                DynamicVars["DarkWeakStacks"].BaseValue,
-                Owner.Creature,
-                this);
+        get => PursuitKeys.Select(k => DynamicVars[k].IntValue).ToArray();
+        set { for (int i = 0; i < PursuitKeys.Length; i++) DynamicVars[PursuitKeys[i]].BaseValue = value is not null && i < value.Length ? value[i] : 0; }
     }
-
-    protected override void OnUpgrade()
+    internal void AddPursuit(int roll) => DynamicVars[PursuitKeys[roll]].BaseValue++;
+    protected override async Task OnPlay(PlayerChoiceContext c, CardPlay p)
     {
-        DynamicVars.Damage.UpgradeValueBy(5m);
+        ArgumentNullException.ThrowIfNull(p.Target);
+        await DamageCmd.Attack(DynamicVars.Damage.BaseValue + 5m * DynamicVars["BrightDamageStacks"].BaseValue)
+            .FromCard(this, p).Targeting(p.Target).WithHitCount(1 + DynamicVars["BrightHitStacks"].IntValue).Execute(c);
+        if (DynamicVars["BrightStrengthStacks"].BaseValue > 0)
+            await PowerCmd.Apply<StrengthPower>(c, Owner.Creature, DynamicVars["BrightStrengthStacks"].BaseValue, Owner.Creature, this);
+        if (DynamicVars["DarkDexterityStacks"].BaseValue > 0)
+            await PowerCmd.Apply<DexterityPower>(c, Owner.Creature, DynamicVars["DarkDexterityStacks"].BaseValue, Owner.Creature, this);
+        if (!p.Target.IsAlive) return;
+        if (DynamicVars["DarkVulnerableStacks"].BaseValue > 0) await PowerCmd.Apply<VulnerablePower>(c, p.Target, DynamicVars["DarkVulnerableStacks"].BaseValue, Owner.Creature, this);
+        if (DynamicVars["DarkWeakStacks"].BaseValue > 0) await PowerCmd.Apply<WeakPower>(c, p.Target, DynamicVars["DarkWeakStacks"].BaseValue, Owner.Creature, this);
+        if (DynamicVars["PoisonStacks"].BaseValue > 0) await PowerCmd.Apply<PoisonPower>(c, p.Target, 4m * DynamicVars["PoisonStacks"].BaseValue, Owner.Creature, this);
+        if (DynamicVars["DoomStacks"].BaseValue > 0) await PowerCmd.Apply<DoomPower>(c, p.Target, 9m * DynamicVars["DoomStacks"].BaseValue, Owner.Creature, this);
     }
-
-    public async Task OnCombatPhaseFlipped(
-        MegaCrit.Sts2.Core.GameActions.Multiplayer.PlayerChoiceContext
-            choiceContext)
+    protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(3m);
+    public Task OnCombatPhaseFlipped(PlayerChoiceContext c)
     {
-        int brightRoll = Owner.RunState.Rng.CombatCardGeneration.NextInt(3);
-        int darkRoll = Owner.RunState.Rng.CombatCardGeneration.NextInt(3);
-        ApplyFlipRolls(brightRoll, darkRoll);
+        AddPursuit(Owner.RunState.Rng.CombatCardGeneration.NextInt(8));
         MoonPhaseMechanics.RefreshCardVisuals(this);
-        await Task.CompletedTask;
+        return Task.CompletedTask;
     }
-
-    internal void ApplyFlipRolls(int brightRoll, int darkRoll)
-    {
-        Increment("BrightFlipCount");
-        switch (brightRoll)
-        {
-            case 0:
-                Increment("BrightDamageStacks");
-                break;
-            case 1:
-                Increment("BrightHitStacks");
-                break;
-            default:
-                Increment("BrightStrengthStacks");
-                break;
-        }
-
-        Increment("DarkFlipCount");
-        switch (darkRoll)
-        {
-            case 0:
-                Increment("DarkVulnerableStacks");
-                break;
-            case 1:
-                Increment("DarkWeakStacks");
-                break;
-            default:
-                Increment("DarkDexterityStacks");
-                break;
-        }
-
-    }
-
-    private void Increment(string key) =>
-        DynamicVars[key].BaseValue += 1m;
 }
 
 
+
+#pragma warning restore STS001

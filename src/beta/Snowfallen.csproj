@@ -29,17 +29,21 @@
     <Folder Include="Snowfallen\Images\Relics\" />
   </ItemGroup>
   <ItemGroup>
+    <!-- Local asset/probing utilities are not part of the mod assembly. -->
     <Compile Remove="tools\**\*.cs" />
+    <!-- Spreadsheet inspection dependencies are temporary tooling, not mod code. -->
     <Compile Remove="work\**\*.cs" />
+    <!-- Timestamped rollback copies must never be compiled into the mod. -->
     <Compile Remove="backups\**\*.cs" />
     <Compile Remove="backup\**\*.cs" />
+    <!-- 交接包里的示例工程/模板代码不属于本模组程序集。 -->
     <Compile Remove="handoff\**\*.cs" />
+    <!-- Source delivery packages under dist are artifacts, not mod inputs. -->
+    <Compile Remove="dist\**\*.cs" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Alchyr.Sts2.ModAnalyzers" Version="0.1.6" />
-    <AdditionalFiles Include="Snowfallen\localization/**/*.json" />
+	<AdditionalFiles Include="Snowfallen\localization/**/*.json" />
   </ItemGroup>
-  <ItemGroup>
-    <Compile Include="DongmingCode/**/*.cs;SnowfallenCode/**/*.cs;Snowfallen/MainFile.cs" />
-  </ItemGroup>
+  <ItemGroup><Compile Include="SnowfallenCode/**/*.cs;DongmingCode/**/*.cs;Snowfallen/MainFile.cs" /></ItemGroup>
 </Project>

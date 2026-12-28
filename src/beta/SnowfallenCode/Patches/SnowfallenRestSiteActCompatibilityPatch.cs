@@ -4,6 +4,7 @@ using HarmonyLib;
 using MegaCrit.Sts2.Core.Nodes.RestSite;
 using SnowfallenCharacter = SnowfallenMod.SnowfallenCode.Character.Snowfallen;
 using DongmingCharacter = SnowfallenMod.DongmingCode.Character.Dongming;
+using YeHuiLingCharacter = SnowfallenMod.SnowfallenCode.Character.YeHuiLing;
 
 namespace SnowfallenMod.SnowfallenCode.Patches;
 
@@ -44,7 +45,7 @@ public static class SnowfallenRestSiteActCompatibilityPatch
         // This changes only the value consumed by the animation switch, never
         // RunState.CurrentActIndex or other characters' rest-site behavior.
         return actIndex >= 3 && character.Player?.Character is
-            (SnowfallenCharacter or DongmingCharacter)
+            (SnowfallenCharacter or DongmingCharacter or YeHuiLingCharacter or SnowfallenMod.SnowfallenCode.Orange.ChengZi)
             ? 2
             : actIndex;
     }

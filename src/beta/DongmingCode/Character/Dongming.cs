@@ -1,4 +1,4 @@
-using BaseLib.Abstracts;
+﻿using BaseLib.Abstracts;
 using Godot;
 using MegaCrit.Sts2.Core.Entities.Characters;
 using MegaCrit.Sts2.Core.Combat;
@@ -74,7 +74,7 @@ public class Dongming : PlaceholderCharacterModel
 	public override CharacterGender Gender => CharacterGender.Feminine;
 	public override int StartingHp => 75;
 	public override int StartingGold => 99;
-	public override bool ShouldAlwaysShowStarCounter => true;
+	public override bool ShouldAlwaysShowStarCounter => false;
 	public override float AttackAnimDelay => 0.15f;
 	public override float CastAnimDelay => 0.25f;
 	public override Color EnergyLabelOutlineColor => new("702D6FFF");

@@ -1,3 +1,5 @@
+#pragma warning disable STS001 // The upstream analyzer derives keys from class names and does not honor BaseLib CustomID.
+// Explicit IDs are checked against cards.json by tools/validate_card_ids.py.
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
@@ -7,12 +9,15 @@ using SnowfallenMod.SnowfallenCode.Powers;
 
 namespace SnowfallenMod.SnowfallenCode.Cards;
 
+[BaseLib.Utils.Attributes.CustomID("SNOWFALLENMOD-XUE_FANG_JU_GONG_CHOU")]
 public class RaiseGoblets() : SnowfallenCard(
     1,
     CardType.Skill,
     CardRarity.Uncommon,
     TargetType.Self)
 {
+    public override HashSet<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
+
     public override CardMultiplayerConstraint MultiplayerConstraint =>
         CardMultiplayerConstraint.MultiplayerOnly;
 
@@ -23,9 +28,9 @@ public class RaiseGoblets() : SnowfallenCard(
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
-        new HealVar(4m),
+        new HealVar(5m),
         new DynamicVar("AllyHeal", 2m),
-        new DynamicVar("WaterDivisor", 6m)
+        new DynamicVar("WaterDivisor", 5m)
     ];
 
     protected override async Task OnPlay(
@@ -54,3 +59,5 @@ public class RaiseGoblets() : SnowfallenCard(
     }
 }
 
+
+#pragma warning restore STS001

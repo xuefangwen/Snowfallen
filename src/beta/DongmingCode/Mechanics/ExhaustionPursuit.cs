@@ -14,7 +14,7 @@ namespace SnowfallenMod.DongmingCode.Mechanics;
 public static class ExhaustionPursuit
 {
     /// <summary>词条标题（cards 表）。</summary>
-    public const string TitleKey = "SNOWFALLENMOD-EXHAUSTION_PURSUIT.title";
+    public const string TitleKey = "SNOWFALLENMOD-DONG_MING_SHUAI_JIE_ZHUI_JI.title";
 
     /// <summary>卡面描述末尾单独一行的词条文字。</summary>
     public const string CardText = "[gold]衰竭追击[/gold]。";

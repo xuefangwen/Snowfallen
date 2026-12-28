@@ -1,5 +1,9 @@
 {
   "THE_ARCHITECT.talk.SNOWFALLENMOD-DONGMING.0-attack": "None",
+  "THE_ARCHITECT.talk.SNOWFALLENMOD-YE_HUI_LING.0-attack": "None",
+  "THE_ARCHITECT.talk.SNOWFALLENMOD-YE_HUI_LING.0-0r.char": "……",
+  "THE_ARCHITECT.talk.SNOWFALLENMOD-YE_HUI_LING.0-0r.next": "继续",
+  "THE_ARCHITECT.talk.SNOWFALLENMOD-YE_HUI_LING.0-1r.ancient": "一个占位的灵魂。",
   "THE_ARCHITECT.talk.SNOWFALLENMOD-DONGMING.0-0r.char": "……",
   "THE_ARCHITECT.talk.SNOWFALLENMOD-DONGMING.0-0r.next": "继续",
   "THE_ARCHITECT.talk.SNOWFALLENMOD-DONGMING.0-1r.ancient": "一个占位的灵魂。",
@@ -162,5 +166,15 @@
   "THE_ARCHITECT.talk.SNOWFALLENMOD-SNOWFALLEN.3-3r.ancient": "或许你会在哪一次在塔中寻找到我未曾注意的方法。你是个偏执的医生。",
   "THE_ARCHITECT.talk.SNOWFALLENMOD-SNOWFALLEN.3-3r.next": "继续",
   "THE_ARCHITECT.talk.SNOWFALLENMOD-SNOWFALLEN.3-4r.char": "……",
-  "THE_ARCHITECT.talk.SNOWFALLENMOD-SNOWFALLEN.3-4r.next": "继续"
+  "THE_ARCHITECT.talk.SNOWFALLENMOD-SNOWFALLEN.3-4r.next": "继续",
+  "SNOWFALLENMOD-YUE_ZHUO_CHEN.title": "钺灼辰",
+  "SNOWFALLENMOD-YUE_ZHUO_CHEN.epithet": "暂定的先古之民",
+  "SNOWFALLENMOD-YUE_ZHUO_CHEN.pages.INITIAL.description": "你们穿过罅隙，钺灼辰正在此处等候。选择一份赠礼，继续前行。",
+  "SNOWFALLENMOD-YUE_ZHUO_CHEN.pages.DONE.description": "赠礼已经交付，罅隙深处的道路向你们敞开。",
+  "SNOWFALLENMOD-YUE_ZHUO_CHEN.talk.firstVisitEver.0-0.ancient": "……",
+  "SNOWFALLENMOD-YUE_ZHUO_CHEN.talk.ANY.0-0r.ancient": "前路尚远，带上这份赠礼。",
+  "THE_ARCHITECT.talk.SNOWFALLENMOD-CHENG_ZI.0-attack": "None",
+  "THE_ARCHITECT.talk.SNOWFALLENMOD-CHENG_ZI.0-0r.char": "……",
+  "THE_ARCHITECT.talk.SNOWFALLENMOD-CHENG_ZI.0-0r.next": "继续",
+  "THE_ARCHITECT.talk.SNOWFALLENMOD-CHENG_ZI.0-1r.ancient": "一个占位的灵魂。"
 }

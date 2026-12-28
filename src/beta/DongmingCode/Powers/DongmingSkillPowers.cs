@@ -1,4 +1,4 @@
-using BaseLib.Abstracts;
+﻿using BaseLib.Abstracts;
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
@@ -98,7 +98,7 @@ public sealed class NingHuaPower : DongmingPower
 
     private bool ConsumesResource(CardModel card)
     {
-        if (card.LastStarsSpent > 0)
+        if (card is DongmingCard moonlightCard && moonlightCard.LastMoonlightSpent > 0)
         {
             return true;
         }

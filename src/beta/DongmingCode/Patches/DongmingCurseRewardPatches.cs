@@ -66,12 +66,28 @@ public static class DongmingCurseRarityPatch
         ref CardRarity __result)
     {
         Player player = (Player)__args[0];
-        CardRarityOddsType rarityOdds = (CardRarityOddsType)__args[1];
-        CardCreationSource source = (CardCreationSource)__args[2];
-        HashSet<CardRarity> allowedRarities =
-            (HashSet<CardRarity>)__args[3];
+        // Other characters must never parse or alter Dongming-only rarity rules.
+        if (player.Character is not Dongming) return;
 
-        if (player.Character is not Dongming ||
+        CardRarityOddsType rarityOdds;
+        CardCreationSource source;
+        HashSet<CardRarity> allowedRarities;
+        if (__args[1] is CardCreationOptions options)
+        {
+            // Beta v0.113: Player, CardCreationOptions, allowed rarities.
+            rarityOdds = options.RarityOdds;
+            source = options.Source;
+            allowedRarities = (HashSet<CardRarity>)__args[2];
+        }
+        else
+        {
+            // Formal API: Player, odds type, source, allowed rarities.
+            rarityOdds = (CardRarityOddsType)__args[1];
+            source = (CardCreationSource)__args[2];
+            allowedRarities = (HashSet<CardRarity>)__args[3];
+        }
+
+        if (
             source != CardCreationSource.Encounter ||
             !allowedRarities.Contains(CardRarity.Curse) ||
             !allowedRarities.Contains(CardRarity.Uncommon))

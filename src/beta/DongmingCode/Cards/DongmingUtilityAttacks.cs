@@ -1,3 +1,5 @@
+#pragma warning disable STS001 // The upstream analyzer derives keys from class names and does not honor BaseLib CustomID.
+// Explicit IDs are checked against cards.json by tools/validate_card_ids.py.
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
@@ -13,6 +15,7 @@ using SnowfallenMod.DongmingCode.Powers;
 
 namespace SnowfallenMod.DongmingCode.Cards;
 
+[BaseLib.Utils.Attributes.CustomID("SNOWFALLENMOD-DONG_MING_WANG_YUE")]
 public class WangYue() : MoonPhaseCard(
     1,
     CardType.Attack,
@@ -21,7 +24,7 @@ public class WangYue() : MoonPhaseCard(
     MoonPhase.Bright)
 {
     protected override bool ShowOtherPhaseInHoverTipOnly => true;
-    public override int CanonicalStarCost => 1;
+    public override int CanonicalMoonlightCost => 1;
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
@@ -67,6 +70,7 @@ public class WangYue() : MoonPhaseCard(
     }
 }
 
+[BaseLib.Utils.Attributes.CustomID("SNOWFALLENMOD-DONG_MING_CAN_GUANG")]
 public class CanGuang() : DongmingCard(
     1,
     CardType.Attack,
@@ -107,20 +111,21 @@ public class CanGuang() : DongmingCard(
     }
 }
 
+[BaseLib.Utils.Attributes.CustomID("SNOWFALLENMOD-DONG_MING_YING_YUE")]
 public class YingYue() : DongmingCard(
     1,
     CardType.Attack,
     CardRarity.Rare,
     TargetType.AllEnemies)
 {
-    public override int CanonicalStarCost => 3;
+    public override int CanonicalMoonlightCost => 3;
 
     protected override IEnumerable<IHoverTip> ExtraHoverTips =>
         [HoverTipFactory.FromPower<StrengthPower>()];
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
-        new DamageVar(3m, ValueProp.Move),
+        new DamageVar(5m, ValueProp.Move),
         new RepeatVar(3),
         new PowerVar<StrengthPower>(1m),
         new IntVar("EnemyStrengthLoss", 1m)
@@ -161,13 +166,14 @@ public class YingYue() : DongmingCard(
     }
 }
 
+[BaseLib.Utils.Attributes.CustomID("SNOWFALLENMOD-DONG_MING_XIN_YUE")]
 public class XinYue() : DongmingCard(
     3,
     CardType.Attack,
     CardRarity.Rare,
     TargetType.AnyEnemy)
 {
-    public override int CanonicalStarCost => 3;
+    public override int CanonicalMoonlightCost => 3;
     public override IEnumerable<CardKeyword> CanonicalKeywords =>
         [CardKeyword.Exhaust];
 
@@ -212,6 +218,7 @@ public class XinYue() : DongmingCard(
     }
 }
 
+[BaseLib.Utils.Attributes.CustomID("SNOWFALLENMOD-DONG_MING_GU_GUANG")]
 public class GuGuang() : DongmingCard(
     1,
     CardType.Attack,
@@ -230,7 +237,7 @@ public class GuGuang() : DongmingCard(
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
         new DamageVar(9m, ValueProp.Move),
-        new IntVar("Curse", 2m),
+        new IntVar("Curse", 3m),
         new IntVar("Weak", 2m),
         new IntVar("Vulnerable", 2m)
     ];
@@ -283,13 +290,14 @@ public class GuGuang() : DongmingCard(
     }
 }
 
+[BaseLib.Utils.Attributes.CustomID("SNOWFALLENMOD-DONG_MING_YU_JIAN")]
 public class YuJian() : DongmingCard(
     1,
     CardType.Attack,
     CardRarity.Uncommon,
     TargetType.AnyEnemy)
 {
-    public override int CanonicalStarCost => 1;
+    public override int CanonicalMoonlightCost => 1;
 
     protected override IEnumerable<IHoverTip> ExtraHoverTips =>
         [HoverTipFactory.FromPower<XuShiYinPower>()];
@@ -322,6 +330,7 @@ public class YuJian() : DongmingCard(
     }
 }
 
+[BaseLib.Utils.Attributes.CustomID("SNOWFALLENMOD-DONG_MING_ZHAO_YING")]
 public class ZhaoYing() : DongmingCard(
     1,
     CardType.Attack,
@@ -362,18 +371,19 @@ public class ZhaoYing() : DongmingCard(
     }
 }
 
+[BaseLib.Utils.Attributes.CustomID("SNOWFALLENMOD-DONG_MING_DUAN_YUE")]
 public class DuanYue() : DongmingCard(
     1,
     CardType.Attack,
     CardRarity.Rare,
     TargetType.AnyEnemy)
 {
-    public override int CanonicalStarCost => 2;
+    public override int CanonicalMoonlightCost => 2;
     public override IEnumerable<CardKeyword> CanonicalKeywords =>
         [CardKeyword.Ethereal];
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
-        [new DamageVar(9m, ValueProp.Move)];
+        [new DamageVar(12m, ValueProp.Move)];
 
     protected override async Task OnPlay(
         PlayerChoiceContext choiceContext,
@@ -395,17 +405,18 @@ public class DuanYue() : DongmingCard(
 
     protected override void OnUpgrade()
     {
-        DynamicVars.Damage.UpgradeValueBy(4m);
+        DynamicVars.Damage.UpgradeValueBy(6m);
     }
 }
 
+[BaseLib.Utils.Attributes.CustomID("SNOWFALLENMOD-DONG_MING_DUO_YING")]
 public class DuoYing() : DongmingCard(
     0,
     CardType.Attack,
     CardRarity.Uncommon,
     TargetType.AnyEnemy)
 {
-    public override int CanonicalStarCost => 1;
+    public override int CanonicalMoonlightCost => 1;
 
     protected override IEnumerable<IHoverTip> ExtraHoverTips =>
     [
@@ -471,3 +482,5 @@ public class DuoYing() : DongmingCard(
 }
 
 
+
+#pragma warning restore STS001

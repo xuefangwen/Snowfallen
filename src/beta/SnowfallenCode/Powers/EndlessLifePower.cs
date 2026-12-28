@@ -1,4 +1,5 @@
 using MegaCrit.Sts2.Core.Commands;
+using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Powers;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
@@ -12,7 +13,18 @@ public abstract class EndlessLifePowerBase : SnowfallenPower
 {
     [SavedProperty] public int AccumulatedHpLoss { get; set; }
     [SavedProperty] public int LastKnownHp { get; set; }
+    [SavedProperty] public int TriggersThisTurn { get; set; }
     private bool _resolving;
+    protected abstract int MaxTriggersPerTurn { get; }
+
+    public override async Task BeforeSideTurnStart(PlayerChoiceContext choiceContext, CombatSide side,
+        IReadOnlyList<Creature> creatures, ICombatState combatState)
+    {
+        // 沿用每个阵营回合开始时刷新次数的规则，累计失血跨回合保留并立即结算积压。
+        TriggersThisTurn = 0;
+        LastKnownHp = Owner.CurrentHp;
+        await ResolveAccumulatedLoss(choiceContext);
+    }
     protected abstract decimal HealingPerStack { get; }
     protected abstract decimal StrengthPerStack { get; }
     public override PowerType Type => PowerType.Buff;
@@ -41,19 +53,24 @@ public abstract class EndlessLifePowerBase : SnowfallenPower
 
     internal bool TakeTrigger()
     {
-        if (AccumulatedHpLoss < 20) return false;
+        if (AccumulatedHpLoss < 20 || TriggersThisTurn >= MaxTriggersPerTurn) return false;
+        TriggersThisTurn++;
         AccumulatedHpLoss -= 20;
         return true;
     }
 
-    public override async Task AfterCurrentHpChanged(Creature creature, decimal delta)
+    public override Task AfterCurrentHpChanged(Creature creature, decimal delta)
     {
-        if (creature != Owner) return;
-        if (_resolving || creature.IsDead) return;
+        if (creature != Owner) return Task.CompletedTask;
+        return ResolveAccumulatedLoss(new BlockingPlayerChoiceContext());
+    }
+
+    private async Task ResolveAccumulatedLoss(PlayerChoiceContext context)
+    {
+        if (_resolving || Owner.IsDead) return;
         _resolving = true;
         try
         {
-            var context = new BlockingPlayerChoiceContext();
             while (!Owner.IsDead && TakeTrigger())
             {
                 Flash();
@@ -67,12 +84,14 @@ public abstract class EndlessLifePowerBase : SnowfallenPower
 
 public class EndlessLifePower : EndlessLifePowerBase
 {
-    protected override decimal HealingPerStack => 3m;
+    protected override int MaxTriggersPerTurn => 1;
+    protected override decimal HealingPerStack => 4m;
     protected override decimal StrengthPerStack => 2m;
 }
 
 public class UpgradedEndlessLifePower : EndlessLifePowerBase
 {
-    protected override decimal HealingPerStack => 5m;
+    protected override int MaxTriggersPerTurn => 2;
+    protected override decimal HealingPerStack => 6m;
     protected override decimal StrengthPerStack => 2m;
 }

@@ -1,3 +1,5 @@
+#pragma warning disable STS001 // The upstream analyzer derives keys from class names and does not honor BaseLib CustomID.
+// Explicit IDs are checked against cards.json by tools/validate_card_ids.py.
 using MegaCrit.Sts2.Core.CardSelection;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
@@ -15,23 +17,25 @@ using SnowfallenMod.SnowfallenCode.Powers;
 
 namespace SnowfallenMod.DongmingCode.Cards;
 
+[BaseLib.Utils.Attributes.CustomID("SNOWFALLENMOD-DONG_MING_YUE_SHUANG_YOU")]
 public class YueShuangTongXin() : DongmingCard(1, CardType.Skill, CardRarity.Uncommon, TargetType.AllAllies)
 {
     public override CardMultiplayerConstraint MultiplayerConstraint =>
         CardMultiplayerConstraint.MultiplayerOnly;
-    public override int CanonicalStarCost => 1;
+    public override int CanonicalMoonlightCost => 1;
     protected override IEnumerable<DynamicVar> CanonicalVars => [new PowerVar<FrostPower>(8m)];
     protected override async Task OnPlay(PlayerChoiceContext c, CardPlay p)
     {
         foreach (Creature ally in CombatState.Players.Select(x => x.Creature).Where(x => x.IsAlive))
             await FrostMechanics.Gain(c, ally, DynamicVars["FrostPower"].BaseValue, Owner.Creature, this);
     }
-    protected override void OnUpgrade() => DynamicVars["FrostPower"].UpgradeValueBy(3m);
+    protected override void OnUpgrade() => DynamicVars["FrostPower"].UpgradeValueBy(4m);
 
     protected override IEnumerable<IHoverTip> ExtraHoverTips =>
         [HoverTipFactory.FromPower<FrostPower>()];
 }
 
+[BaseLib.Utils.Attributes.CustomID("SNOWFALLENMOD-DONG_MING_DIE_ZHOU")]
 public class JiZhou() : DongmingCard(1, CardType.Skill, CardRarity.Uncommon, TargetType.AnyEnemy)
 {
     internal static int CountCombatCurses(MegaCrit.Sts2.Core.Entities.Players.Player owner) =>
@@ -54,6 +58,7 @@ public class JiZhou() : DongmingCard(1, CardType.Skill, CardRarity.Uncommon, Tar
         [HoverTipFactory.FromPower<CursePower>(), ExhaustionPursuit.CreateTip(this)];
 }
 
+[BaseLib.Utils.Attributes.CustomID("SNOWFALLENMOD-DONG_MING_CHENG_NIAN")]
 public class ChengNian() : MoonPhaseCard(1, CardType.Skill, CardRarity.Uncommon, TargetType.Self, MoonPhase.Bright)
 {
     protected override bool ShowOtherPhaseInHoverTipOnly => true;
@@ -85,7 +90,8 @@ public class ChengNian() : MoonPhaseCard(1, CardType.Skill, CardRarity.Uncommon,
     }
 }
 
-public class CangFeng() : DongmingCard(1, CardType.Skill, CardRarity.Common, TargetType.Self)
+[BaseLib.Utils.Attributes.CustomID("SNOWFALLENMOD-DONG_MING_CANG_FENG")]
+public class CangFeng() : DongmingCard(1, CardType.Skill, CardRarity.Uncommon, TargetType.Self)
 {
     public override bool GainsBlock => true;
     protected override IEnumerable<DynamicVar> CanonicalVars =>
@@ -103,9 +109,10 @@ public class CangFeng() : DongmingCard(1, CardType.Skill, CardRarity.Common, Tar
     }
 }
 
+[BaseLib.Utils.Attributes.CustomID("SNOWFALLENMOD-DONG_MING_YUAN_JIA")]
 public class YuanJia() : MoonPhaseCard(1, CardType.Skill, CardRarity.Uncommon, TargetType.Self, MoonPhase.Bright)
 {
-    public override int CanonicalStarCost => 1;
+    public override int CanonicalMoonlightCost => 1;
     public override bool GainsBlock => true;
     protected override bool ShowOtherPhaseInHoverTipOnly => true;
     protected override IEnumerable<IHoverTip> AdditionalMoonPhaseHoverTips =>
@@ -135,6 +142,7 @@ public class YuanJia() : MoonPhaseCard(1, CardType.Skill, CardRarity.Uncommon, T
     protected override void OnUpgrade() => DynamicVars.Repeat.UpgradeValueBy(2m);
 }
 
+[BaseLib.Utils.Attributes.CustomID("SNOWFALLENMOD-DONG_MING_JIN_CHANG_JIE")]
 public class JinChangJie() : DongmingCard(1, CardType.Skill, CardRarity.Rare, TargetType.Self)
 {
     public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
@@ -151,41 +159,38 @@ public class JinChangJie() : DongmingCard(1, CardType.Skill, CardRarity.Rare, Ta
         DynamicVars["GeneratedUpgrade"].UpgradeValueBy(1m);
 }
 
+[BaseLib.Utils.Attributes.CustomID("SNOWFALLENMOD-DONG_MING_YU_BU")]
 public class YuBu() : DongmingCard(1, CardType.Skill, CardRarity.Rare, TargetType.Self)
 {
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new CardsVar(2)];
+    protected override void AddExtraArgsToDescription(MegaCrit.Sts2.Core.Localization.LocString description)
+    {
+        base.AddExtraArgsToDescription(description);
+        description.Add("TarotUpgrade", IsUpgraded ? "+" : "");
+    }
     protected override async Task OnPlay(PlayerChoiceContext c, CardPlay p)
     {
-        List<CardModel> cards = PileType.Draw.GetPile(Owner).Cards.ToList();
-        int count = Math.Min(DynamicVars.Cards.IntValue, cards.Count);
-        if (count == 0) return;
-        IEnumerable<CardModel> selected = await CardSelectCmd.FromSimpleGrid(c, cards, Owner, new CardSelectorPrefs(SelectionScreenPrompt, count, count));
-        foreach (CardModel card in selected) await CardPileCmd.Add(card, PileType.Hand);
+        await NovemberMechanics.ChooseTarot(c, Owner, IsUpgraded);
+        if (IsUpgraded)
+            await PowerCmd.Apply<YuBuPlusNextTurnPower>(c, Owner.Creature, 1m, Owner.Creature, this);
+        else
+            await PowerCmd.Apply<YuBuNextTurnPower>(c, Owner.Creature, 1m, Owner.Creature, this);
     }
-    protected override void OnUpgrade() => DynamicVars.Cards.UpgradeValueBy(1m);
+
 }
 
-public class BaiMang() : DongmingCard(1, CardType.Skill, CardRarity.Rare, TargetType.Self)
+[BaseLib.Utils.Attributes.CustomID("SNOWFALLENMOD-DONG_MING_BAI_MANG")]
+public class BaiMang() : DongmingCard(1, CardType.Skill, CardRarity.Rare, TargetType.AllAllies)
 {
-    public override int CanonicalStarCost => 3;
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new PowerVar<FrostPower>(18m), new IntVar("FrostPerNingHua", 6m)];
+    public override int CanonicalMoonlightCost => 2;
+    public override CardMultiplayerConstraint MultiplayerConstraint => CardMultiplayerConstraint.MultiplayerOnly;
     protected override async Task OnPlay(PlayerChoiceContext c, CardPlay p)
     {
-        await FrostMechanics.Gain(c, Owner.Creature, DynamicVars["FrostPower"].BaseValue, Owner.Creature, this);
-        int stacks = (int)Math.Floor(
-            (Owner.Creature.Powers.OfType<FrostPower>().FirstOrDefault()?.Amount ?? 0m) /
-            DynamicVars["FrostPerNingHua"].IntValue);
-        if (stacks > 0) await PowerCmd.Apply<NingHuaPower>(c, Owner.Creature, stacks, Owner.Creature, this);
+        foreach (var player in CombatState.Players.Where(x => x.Creature.IsAlive))
+            await NovemberMechanics.CreateTarot(player, IsUpgraded);
     }
-    protected override void OnUpgrade() => DynamicVars["FrostPower"].UpgradeValueBy(6m);
-
-    protected override IEnumerable<IHoverTip> ExtraHoverTips =>
-    [
-        HoverTipFactory.FromPower<FrostPower>(),
-        HoverTipFactory.FromPower<NingHuaPower>()
-    ];
 }
 
+[BaseLib.Utils.Attributes.CustomID("SNOWFALLENMOD-DONG_MING_HUA_YUE")]
 public class HuaYue() : DongmingCard(1, CardType.Skill, CardRarity.Rare, TargetType.Self)
 {
     public override bool GainsBlock => true;
@@ -217,3 +222,5 @@ public class HuaYue() : DongmingCard(1, CardType.Skill, CardRarity.Rare, TargetT
     }
 }
 
+
+#pragma warning restore STS001

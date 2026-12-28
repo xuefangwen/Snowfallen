@@ -1,3 +1,5 @@
+#pragma warning disable STS001 // The upstream analyzer derives keys from class names and does not honor BaseLib CustomID.
+// Explicit IDs are checked against cards.json by tools/validate_card_ids.py.
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
@@ -8,6 +10,7 @@ using MegaCrit.Sts2.Core.ValueProps;
 using SnowfallenMod.SnowfallenCode.Mechanics;
 namespace SnowfallenMod.SnowfallenCode.Cards;
 
+[BaseLib.Utils.Attributes.CustomID("SNOWFALLENMOD-XUE_FANG_DONG_ZHE_MIAN")]
 public class WinterHibernation() : SnowfallenCard(1, CardType.Attack, CardRarity.Common, TargetType.AnyEnemy)
 {
     protected override IEnumerable<DynamicVar> CanonicalVars =>
@@ -31,3 +34,5 @@ public class WinterHibernation() : SnowfallenCard(1, CardType.Attack, CardRarity
     }
     protected override void OnUpgrade() => DynamicVars["HpPerDamage"].UpgradeValueBy(-1m);
 }
+
+#pragma warning restore STS001

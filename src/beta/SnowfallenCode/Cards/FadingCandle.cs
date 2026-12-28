@@ -1,3 +1,5 @@
+#pragma warning disable STS001 // The upstream analyzer derives keys from class names and does not honor BaseLib CustomID.
+// Explicit IDs are checked against cards.json by tools/validate_card_ids.py.
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
@@ -10,51 +12,30 @@ using MegaCrit.Sts2.Core.ValueProps;
 
 namespace SnowfallenMod.SnowfallenCode.Cards;
 
+[BaseLib.Utils.Attributes.CustomID("SNOWFALLENMOD-XUE_FANG_CAN_ZHU")]
 public class FadingCandle() : SnowfallenCard(
     1,
-    CardType.Skill,
+    CardType.Attack,
     CardRarity.Uncommon,
-    TargetType.Self)
+    TargetType.AllEnemies)
 {
     protected override IEnumerable<IHoverTip> ExtraHoverTips =>
     [
         BloodThresholdHoverTip(),
-        HoverTipFactory.FromPower<BufferPower>(),
         HoverTipFactory.FromPower<TwistPower>()
     ];
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
         new DamageVar(15m, ValueProp.Move),
-        new PowerVar<BufferPower>(1m),
         new PowerVar<TwistPower>(2m)
     ];
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
-        bool isLowHp = BloodThresholdMechanics.IsLow(Owner.Creature);
-        bool isHighOrNormalHp =
-            BloodThresholdMechanics.IsHigh(Owner.Creature) ||
-            BloodThresholdMechanics.IsNormal(Owner.Creature);
-        if (isHighOrNormalHp)
-        {
-            decimal hpLoss = Math.Floor(Owner.Creature.MaxHp * 0.30m);
-            // This is an explicit life payment, not incoming damage. Setting
-            // current HP directly keeps existing Buffer stacks intact.
-            await CreatureCmd.SetCurrentHp(
-                Owner.Creature,
-                Math.Max(1m, Owner.Creature.CurrentHp - hpLoss));
-            if (!Owner.Creature.IsDead)
-            {
-                await PowerCmd.Apply<BufferPower>(
-                    choiceContext,
-                    Owner.Creature,
-                    DynamicVars["BufferPower"].BaseValue,
-                    Owner.Creature,
-                    this);
-            }
-        }
-        if (isLowHp)
+        bool active = BloodThresholdMechanics.IsNormal(Owner.Creature) ||
+                      BloodThresholdMechanics.IsLow(Owner.Creature);
+        if (active)
         {
             IReadOnlyList<MegaCrit.Sts2.Core.Entities.Creatures.Creature> targets =
                 CombatState.HittableEnemies.ToList();
@@ -82,3 +63,5 @@ public class FadingCandle() : SnowfallenCard(
 }
 
 
+
+#pragma warning restore STS001

@@ -1,4 +1,4 @@
-﻿using BaseLib.Abstracts;
+using BaseLib.Abstracts;
 using BaseLib.Extensions;
 using BaseLib.Utils;
 using Godot;
@@ -10,6 +10,8 @@ using MegaCrit.Sts2.Core.Logging;
 using SnowfallenMod.DongmingCode.Mechanics;
 using SnowfallenMod.SnowfallenCode.Extensions;
 using SnowfallenMod.DongmingCode.CardPools;
+using SnowfallenMod.DongmingCode.Powers;
+using MegaCrit.Sts2.Core.Hooks;
 
 namespace SnowfallenMod.DongmingCode.Cards;
 
@@ -17,11 +19,78 @@ namespace SnowfallenMod.DongmingCode.Cards;
 public abstract class DongmingCard(int cost, CardType type, CardRarity rarity, TargetType target) :
     CustomCardModel(cost, type, rarity, target)
 {
+    private List<TemporaryCardCost> _moonlightCosts = [];
+    public virtual int CanonicalMoonlightCost => -1;
+    public virtual bool HasMoonlightCostX => false;
+    public int CurrentMoonlightCost => _moonlightCosts.LastOrDefault()?.Cost ?? CanonicalMoonlightCost;
+    public bool HasMoonlightCost => HasMoonlightCostX || CanonicalMoonlightCost >= 0;
+    // Captured value and actual payment differ for free/automatic plays, just
+    // as native X cards do. Neither is exposed as StarsSpent/StarValue.
+    [SavedProperty] public int CapturedMoonlight { get; set; }
+    [SavedProperty] public int LastMoonlightSpent { get; set; }
+    [SavedProperty]
+    public int[] MoonlightCostData
+    {
+        get => _moonlightCosts.SelectMany(c => new[] { c.Cost,
+            c.ClearsWhenTurnEnds ? 2 : c.ClearsWhenCardIsPlayed ? 1 : 0 }).ToArray();
+        set
+        {
+            _moonlightCosts = [];
+            for (int i = 0; i + 1 < (value?.Length ?? 0); i += 2)
+                _moonlightCosts.Add(value[i + 1] == 2 ? TemporaryCardCost.ThisTurn(value[i]) :
+                    value[i + 1] == 1 ? TemporaryCardCost.UntilPlayed(value[i]) : TemporaryCardCost.ThisCombat(value[i]));
+        }
+    }
+
+    public int GetMoonlightCostWithModifiers()
+    {
+        if (!HasMoonlightCost) return -1;
+        if (IsMutable && Owner?.PlayerCombatState is not null && this is not YueHua &&
+            Owner.Creature.Powers.OfType<NextMoonlightFreePower>().Any()) return 0;
+        return HasMoonlightCostX ? (IsMutable && Owner is not null ? MoonlightMechanics.Amount(Owner) : 0)
+            : CurrentMoonlightCost;
+    }
+
+    public int ResolveMoonlightXValue()
+    {
+        if (!HasMoonlightCostX) throw new InvalidOperationException("Card does not have an X moonlight cost.");
+        return Hook.ModifyXValue(CombatState, this, CapturedMoonlight);
+    }
+
+    public void SetMoonlightCostUntilPlayed(int cost) => AddMoonlightCost(TemporaryCardCost.UntilPlayed(cost));
+    public void SetMoonlightCostThisTurn(int cost) => AddMoonlightCost(TemporaryCardCost.ThisTurn(cost));
+    public void SetMoonlightCostThisCombat(int cost) => AddMoonlightCost(TemporaryCardCost.ThisCombat(cost));
+    private void AddMoonlightCost(TemporaryCardCost cost)
+    {
+        AssertMutable();
+        // Native X resource cards continue to capture X under temporary free
+        // effects. Preserve that rule for moonlight X as well.
+        if (!HasMoonlightCost || HasMoonlightCostX) return;
+        _moonlightCosts.Add(cost);
+        InvokeEnergyCostChanged();
+    }
+    internal void CleanupMoonlightCosts(bool endOfTurn)
+    {
+        if (_moonlightCosts.RemoveAll(c => endOfTurn ? c.ClearsWhenTurnEnds : c.ClearsWhenCardIsPlayed) > 0)
+            InvokeEnergyCostChanged();
+    }
+    protected override void DeepCloneFields()
+    {
+        base.DeepCloneFields();
+        _moonlightCosts = _moonlightCosts.ToList();
+    }
+
+    protected override void AddExtraArgsToDescription(LocString description)
+    {
+        base.AddExtraArgsToDescription(description);
+        description.Add("singleStarIcon", "[img]res://Snowfallen/Images/Charui/Moonlight/moon_text_icon.png[/img]");
+    }
+
     public override string CustomPortraitPath
     {
         get
         {
-            string path = $"{Id.Entry.RemovePrefix().ToLowerInvariant()}.png".BigCardImagePath(fallback: false);
+            string path = $"{SnowfallenMod.SnowfallenCode.Mechanics.CardIdNaming.LegacyArtStem(Id.Entry)}.png".BigCardImagePath(fallback: false);
             return ResourceLoader.Exists(path) ? path : PortraitPath;
         }
     }
@@ -30,7 +99,7 @@ public abstract class DongmingCard(int cost, CardType type, CardRarity rarity, T
     {
         get
         {
-            string path = $"{Id.Entry.RemovePrefix().ToLowerInvariant()}.png".CardImagePath(fallback: false);
+            string path = $"{SnowfallenMod.SnowfallenCode.Mechanics.CardIdNaming.LegacyArtStem(Id.Entry)}.png".CardImagePath(fallback: false);
             return ResourceLoader.Exists(path) ? path : "card.png".CardImagePath();
         }
     }
@@ -39,7 +108,7 @@ public abstract class DongmingCard(int cost, CardType type, CardRarity rarity, T
     {
         get
         {
-            string path = $"Beta/{Id.Entry.RemovePrefix().ToLowerInvariant()}.png".CardImagePath(fallback: false);
+            string path = $"Beta/{SnowfallenMod.SnowfallenCode.Mechanics.CardIdNaming.LegacyArtStem(Id.Entry)}.png".CardImagePath(fallback: false);
             return ResourceLoader.Exists(path) ? path : PortraitPath;
         }
     }
@@ -76,7 +145,7 @@ public abstract class MoonPhaseCard(
     {
         get
         {
-            string modelName = Id.Entry.RemovePrefix().ToLowerInvariant();
+            string modelName = SnowfallenMod.SnowfallenCode.Mechanics.CardIdNaming.LegacyArtStem(Id.Entry);
             return CurrentMoonPhase == MoonPhase.Bright
                 ? $"{modelName}_bright.png"
                 : $"{modelName}.png";
@@ -163,6 +232,7 @@ public abstract class MoonPhaseCard(
         }
 
         CurrentMoonPhase = phase;
+        if (phase == MoonPhase.Bright && this is DongmingExclusiveCurse) FlipUpgradeMechanics.UpgradeFromRelic(this);
         MoonPhaseMechanics.RefreshCardVisuals(this);
     }
 
@@ -298,8 +368,8 @@ public abstract class MoonPhaseCard(
         }
 
         string titleKey = otherIsBright
-            ? "SNOWFALLENMOD-DONGMING_MOON_PHASE.otherSide.bright"
-            : "SNOWFALLENMOD-DONGMING_MOON_PHASE.otherSide.dark";
+            ? "SNOWFALLENMOD-DONG_MING_YUE_XIANG.otherSide.bright"
+            : "SNOWFALLENMOD-DONG_MING_YUE_XIANG.otherSide.dark";
         return new HoverTip(
             new LocString("cards", titleKey),
             body);

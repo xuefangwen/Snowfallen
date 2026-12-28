@@ -264,7 +264,7 @@ public class ThunderBowlPower : SnowfallenPower
     public override async Task AfterDeath(
         PlayerChoiceContext choiceContext,
         Creature creature,
-        bool wasRemovalPrevented,
+        MegaCrit.Sts2.Core.Models.CardModel source, bool wasRemovalPrevented,
         float deathAnimLength)
     {
         if (wasRemovalPrevented || creature.Side != CombatSide.Enemy)

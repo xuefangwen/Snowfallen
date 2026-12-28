@@ -1,3 +1,5 @@
+#pragma warning disable STS001 // The upstream analyzer derives keys from class names and does not honor BaseLib CustomID.
+// Explicit IDs are checked against cards.json by tools/validate_card_ids.py.
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
@@ -10,7 +12,8 @@ using MegaCrit.Sts2.Core.ValueProps;
 using SnowfallenMod.SnowfallenCode.Mechanics;
 namespace SnowfallenMod.SnowfallenCode.Cards;
 
-public class InkDye() : SnowfallenCard(3, CardType.Attack, CardRarity.Uncommon, TargetType.AnyEnemy)
+[BaseLib.Utils.Attributes.CustomID("SNOWFALLENMOD-XUE_FANG_MO_RAN")]
+public class InkDye() : SnowfallenCard(2, CardType.Attack, CardRarity.Uncommon, TargetType.AnyEnemy)
 {
     internal bool AttacksAll => IsMutable && Owner is not null &&
         (BloodThresholdMechanics.IsNormal(Owner.Creature) || BloodThresholdMechanics.IsLow(Owner.Creature));
@@ -53,3 +56,5 @@ public class InkDye() : SnowfallenCard(3, CardType.Attack, CardRarity.Uncommon, 
     }
     protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(6m);
 }
+
+#pragma warning restore STS001

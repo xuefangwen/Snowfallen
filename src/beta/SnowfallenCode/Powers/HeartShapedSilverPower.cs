@@ -1,10 +1,11 @@
-using MegaCrit.Sts2.Core.Commands;
+﻿using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Powers;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.Combat;
+using MegaCrit.Sts2.Core.ValueProps;
 
 namespace SnowfallenMod.SnowfallenCode.Powers;
 
@@ -17,23 +18,14 @@ public abstract class HeartShapedSilverPowerBase : SnowfallenPower
     public override PowerType Type => PowerType.Buff;
     public override PowerStackType StackType => PowerStackType.Counter;
 
-    public async Task OnEnemyDamageBlockedByFrost(Creature dealer)
+    public override async Task AfterDamageReceived(PlayerChoiceContext choiceContext,
+        Creature target, DamageResult result, ValueProp props, Creature dealer, CardModel cardSource)
     {
-        if (dealer is null ||
-            dealer.Side != CombatSide.Enemy ||
-            _triggerCount >= TriggersPerTurn)
-        {
-            return;
-        }
-
+        if (target != Owner || dealer is null || dealer.Side != CombatSide.Enemy ||
+            result.UnblockedDamage <= 0m || _triggerCount >= TriggersPerTurn) return;
         _triggerCount++;
         Flash();
-            await PowerCmd.Apply<EnergyNextTurnPower>(
-            new BlockingPlayerChoiceContext(),
-                Owner,
-                1m,
-                Owner,
-                null);
+        await PowerCmd.Apply<EnergyNextTurnPower>(choiceContext, Owner, 1m, Owner, cardSource);
     }
 
     public override Task AfterSideTurnStart(

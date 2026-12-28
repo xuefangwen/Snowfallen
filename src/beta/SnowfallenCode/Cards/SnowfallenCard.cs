@@ -52,7 +52,7 @@ public abstract class SnowfallenCard(int cost, CardType type, CardRarity rarity,
     {
         get
         {
-            var path = $"{Id.Entry.RemovePrefix().ToLowerInvariant()}.png".BigCardImagePath(fallback: false);
+            var path = $"{SnowfallenMod.SnowfallenCode.Mechanics.CardIdNaming.LegacyArtStem(Id.Entry)}.png".BigCardImagePath(fallback: false);
             Log.Info(">>>[SnowfallenMod]CardPath=" + path, 2);
             return ResourceLoader.Exists(path) ? path : PortraitPath;
         }
@@ -67,7 +67,7 @@ public abstract class SnowfallenCard(int cost, CardType type, CardRarity rarity,
     {
         get
         {
-            var path = $"{Id.Entry.RemovePrefix().ToLowerInvariant()}.png".CardImagePath(fallback: false);
+            var path = $"{SnowfallenMod.SnowfallenCode.Mechanics.CardIdNaming.LegacyArtStem(Id.Entry)}.png".CardImagePath(fallback: false);
             Log.Info(">>>[SelphinaMod]CardPath=" + path, 2);
             return ResourceLoader.Exists(path) ? path : "card.png".CardImagePath();
         }
@@ -78,7 +78,7 @@ public abstract class SnowfallenCard(int cost, CardType type, CardRarity rarity,
     {
         get
         {
-            var path = $"Beta/{Id.Entry.RemovePrefix().ToLowerInvariant()}.png".CardImagePath(fallback: false);
+            var path = $"Beta/{SnowfallenMod.SnowfallenCode.Mechanics.CardIdNaming.LegacyArtStem(Id.Entry)}.png".CardImagePath(fallback: false);
             Log.Info(">>>[SelphinaMod]CardPath=" + path, 2);
             return ResourceLoader.Exists(path) ? path : PortraitPath;
         }

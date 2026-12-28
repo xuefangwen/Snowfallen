@@ -1,3 +1,5 @@
+#pragma warning disable STS001 // The upstream analyzer derives keys from class names and does not honor BaseLib CustomID.
+// Explicit IDs are checked against cards.json by tools/validate_card_ids.py.
 using MegaCrit.Sts2.Core.CardSelection;
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Commands;
@@ -11,6 +13,7 @@ using SnowfallenMod.SnowfallenCode.Powers;
 
 namespace SnowfallenMod.SnowfallenCode.Cards;
 
+[BaseLib.Utils.Attributes.CustomID("SNOWFALLENMOD-XUE_FANG_JIN_QUE")]
 public class SilentPalace() : SnowfallenCard(1, CardType.Skill, CardRarity.Rare, TargetType.Self)
 {
     protected override IEnumerable<IHoverTip> ExtraHoverTips =>
@@ -22,7 +25,7 @@ public class SilentPalace() : SnowfallenCard(1, CardType.Skill, CardRarity.Rare,
     internal static bool ConsumesWaterBreath(CardModel card) => card is
         Contents or FrostForestDrunk or SpringSnow or WatersidePavilion or
         LingeringEmber or EpochOfAnnihilation or SongOfFloatingClouds or
-        RaiseGoblets or Rubbing;
+        RaiseGoblets or Rubbing or JiuNianLai or GatherEmbers;
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
@@ -86,3 +89,5 @@ public class SilentPalace() : SnowfallenCard(1, CardType.Skill, CardRarity.Rare,
         DynamicVars["WaterPerCard"].UpgradeValueBy(2m);
     }
 }
+
+#pragma warning restore STS001

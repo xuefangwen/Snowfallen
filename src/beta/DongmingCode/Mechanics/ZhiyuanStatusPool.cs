@@ -3,7 +3,7 @@ using MegaCrit.Sts2.Core.Models.Cards;
 
 namespace SnowfallenMod.DongmingCode.Mechanics;
 
-// This allowlist belongs only to ZhouFu (织渊); it does not register a shared card pool.
+// Shared generation allowlist for ZhouFu (织渊) and HanChe (寒彻).
 internal static class ZhiyuanStatusPool
 {
     internal static List<CardModel> GetCandidates() =>

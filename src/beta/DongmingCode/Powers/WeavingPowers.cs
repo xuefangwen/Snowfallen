@@ -19,7 +19,7 @@ public sealed class WeavingMarkPower : DongmingPower
     public override async Task AfterDeath(
         PlayerChoiceContext choiceContext,
         Creature target,
-        bool wasRemovalPrevented,
+        MegaCrit.Sts2.Core.Models.CardModel source, bool wasRemovalPrevented,
         float deathAnimLength)
     {
         if (wasRemovalPrevented || target != Owner || CombatState is null)

@@ -1,3 +1,5 @@
+#pragma warning disable STS001 // The upstream analyzer derives keys from class names and does not honor BaseLib CustomID.
+// Explicit IDs are checked against cards.json by tools/validate_card_ids.py.
 using MegaCrit.Sts2.Core.CardSelection;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Commands.Builders;
@@ -16,13 +18,14 @@ using SnowfallenMod.SnowfallenCode.Powers;
 
 namespace SnowfallenMod.DongmingCode.Cards;
 
+[BaseLib.Utils.Attributes.CustomID("SNOWFALLENMOD-DONG_MING_CAI_YUE")]
 public class CaiYue() : DongmingCard(
     0,
     CardType.Attack,
     CardRarity.Uncommon,
     TargetType.AnyEnemy)
 {
-    public override bool HasStarCostX => true;
+    public override bool HasMoonlightCostX => true;
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
@@ -33,7 +36,7 @@ public class CaiYue() : DongmingCard(
         PlayerChoiceContext choiceContext,
         CardPlay cardPlay)
     {
-        int moonlightSpent = ResolveStarXValue();
+        int moonlightSpent = ResolveMoonlightXValue();
         if (moonlightSpent <= 0)
         {
             return;
@@ -62,63 +65,36 @@ public class CaiYue() : DongmingCard(
     }
 }
 
-public class HanChe() : DongmingCard(
-    1,
-    CardType.Attack,
-    CardRarity.Uncommon,
-    TargetType.AllEnemies)
+[BaseLib.Utils.Attributes.CustomID("SNOWFALLENMOD-DONG_MING_HAN_CHE")]
+public class HanChe() : DongmingCard(2, CardType.Attack, CardRarity.Uncommon, TargetType.AllEnemies)
 {
-    public override int CanonicalStarCost => 1;
-
-    protected override IEnumerable<IHoverTip> ExtraHoverTips =>
-        [HoverTipFactory.FromPower<FrostPower>()];
-
+    public override int CanonicalMoonlightCost => 2;
+    public override bool GainsBlock => true;
     protected override IEnumerable<DynamicVar> CanonicalVars =>
-    [
-        new DamageVar(7m, ValueProp.Move),
-        new IntVar("FrostPerHit", 5m)
-    ];
-
-    protected override async Task OnPlay(
-        PlayerChoiceContext choiceContext,
-        CardPlay cardPlay)
+        [new DamageVar(24m, ValueProp.Move), new ExtraDamageVar(6m), new BlockVar(5m, ValueProp.Move)];
+    protected override async Task OnPlay(PlayerChoiceContext c, CardPlay p)
     {
-        int frostAmount = DongmingAttackMechanics.FrostAmount(Owner);
-        int hitCount = 1 + frostAmount / DynamicVars["FrostPerHit"].IntValue;
-
-        await DamageCmd.Attack(DynamicVars.Damage.BaseValue)
-            .FromCard(this, cardPlay)
-            .TargetingAllOpponents(CombatState)
-            .WithHitCount(hitCount)
-            .WithHitFx("vfx/vfx_attack_slash", null, "slash_attack.mp3")
-            .Execute(choiceContext);
-        int block = (int)Math.Floor(frostAmount * 0.5m);
-        if (block > 0)
-            await CreatureCmd.GainBlock(
-                Owner.Creature,
-                new BlockVar(block, ValueProp.Move),
-                cardPlay);
-        await DongmingAttackMechanics.ConsumeFrost(
-            choiceContext,
-            Owner,
-            frostAmount,
-            this);
+        await DamageCmd.Attack(DynamicVars.Damage.BaseValue).FromCard(this, p)
+            .TargetingAllOpponents(CombatState).Execute(c);
+        await NovemberMechanics.FillHandWithStatuses(c, this, p,
+            DynamicVars.ExtraDamage.BaseValue, DynamicVars.Block.BaseValue);
     }
-
     protected override void OnUpgrade()
     {
-        DynamicVars.Damage.UpgradeValueBy(2m);
-        DynamicVars["FrostPerHit"].UpgradeValueBy(-2m);
+        DynamicVars.Damage.UpgradeValueBy(12m);
+        DynamicVars.ExtraDamage.UpgradeValueBy(3m);
+        DynamicVars.Block.UpgradeValueBy(3m);
     }
 }
 
+[BaseLib.Utils.Attributes.CustomID("SNOWFALLENMOD-DONG_MING_E_JIE")]
 public class EJie() : DongmingCard(
     1,
     CardType.Attack,
     CardRarity.Rare,
     TargetType.AnyEnemy)
 {
-    public override int CanonicalStarCost => 1;
+    public override int CanonicalMoonlightCost => 1;
 
     protected override IEnumerable<IHoverTip> ExtraHoverTips =>
     [
@@ -139,11 +115,7 @@ public class EJie() : DongmingCard(
         CardPlay cardPlay)
     {
         ArgumentNullException.ThrowIfNull(cardPlay.Target);
-        int curseOrStatusCount = Owner.Deck.Cards.Count(
-            card => card.Type is CardType.Curse or CardType.Status);
-        decimal damage = DynamicVars.Damage.BaseValue +
-                         curseOrStatusCount *
-                         DynamicVars["CurseDamage"].BaseValue;
+        decimal damage = DamageFromCombatPiles();
         damage = DongmingAttackMechanics.DoubleAgainstExhaustion(
             cardPlay.Target,
             damage);
@@ -155,6 +127,16 @@ public class EJie() : DongmingCard(
             .Execute(choiceContext);
     }
 
+    internal decimal DamageFromCombatPiles()
+    {
+        int curseOrStatusCount = new[] { PileType.Draw, PileType.Hand, PileType.Discard, PileType.Exhaust }
+            .SelectMany(pile => pile.GetPile(Owner).Cards)
+            .Count(card => card.Type is CardType.Curse or CardType.Status);
+        return DynamicVars.Damage.BaseValue +
+                         curseOrStatusCount *
+                         DynamicVars["CurseDamage"].BaseValue;
+    }
+
     protected override void OnUpgrade()
     {
         DynamicVars.Damage.UpgradeValueBy(3m);
@@ -162,60 +144,40 @@ public class EJie() : DongmingCard(
     }
 }
 
+[BaseLib.Utils.Attributes.CustomID("SNOWFALLENMOD-DONG_MING_CHEN_XUE")]
 public class SuiShuang() : DongmingCard(
     1,
     CardType.Attack,
     CardRarity.Common,
     TargetType.AnyEnemy)
 {
-    protected override IEnumerable<IHoverTip> ExtraHoverTips =>
-        [HoverTipFactory.FromPower<FrostPower>()];
-
-    protected override IEnumerable<DynamicVar> CanonicalVars =>
-    [
-        new DamageVar(6m, ValueProp.Move),
-        new ExtraDamageVar(10m),
-        new IntVar("FrostCost", 5m)
-    ];
+    public override int CanonicalMoonlightCost => 1;
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new DamageVar(6m, ValueProp.Move)];
 
     protected override async Task OnPlay(
         PlayerChoiceContext choiceContext,
         CardPlay cardPlay)
     {
         ArgumentNullException.ThrowIfNull(cardPlay.Target);
-        bool empowered = DongmingAttackMechanics.FrostAmount(Owner) >
-                         DynamicVars["FrostCost"].IntValue;
-        decimal damage = DynamicVars.Damage.BaseValue +
-                         (empowered ? DynamicVars.ExtraDamage.BaseValue : 0m);
-        await DamageCmd.Attack(damage)
+        await DamageCmd.Attack(DynamicVars.Damage.BaseValue)
             .FromCard(this, cardPlay)
             .Targeting(cardPlay.Target)
             .WithHitFx("vfx/vfx_attack_slash", null, "slash_attack.mp3")
             .Execute(choiceContext);
-        if (empowered)
-        {
-            await DongmingAttackMechanics.ConsumeFrost(
-                choiceContext,
-                Owner,
-                DynamicVars["FrostCost"].IntValue,
-                this);
-        }
+        await SuiShuangMechanics.Resolve(choiceContext, this);
     }
 
-    protected override void OnUpgrade()
-    {
-        DynamicVars.Damage.UpgradeValueBy(2m);
-        DynamicVars.ExtraDamage.UpgradeValueBy(5m);
-    }
+    protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(3m);
 }
 
+[BaseLib.Utils.Attributes.CustomID("SNOWFALLENMOD-DONG_MING_GUI_YUE")]
 public class GuiYue() : DongmingCard(
     1,
     CardType.Attack,
     CardRarity.Common,
     TargetType.AnyEnemy)
 {
-    public override int CanonicalStarCost => 1;
+    public override int CanonicalMoonlightCost => 1;
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
@@ -260,13 +222,14 @@ public class GuiYue() : DongmingCard(
     }
 }
 
+[BaseLib.Utils.Attributes.CustomID("SNOWFALLENMOD-DONG_MING_ZHUI_XING_HE")]
 public class ZhuiXingHe() : DongmingCard(
     0,
     CardType.Attack,
     CardRarity.Rare,
     TargetType.AnyEnemy)
 {
-    public override int CanonicalStarCost => 3;
+    public override int CanonicalMoonlightCost => 3;
 
     protected override IEnumerable<IHoverTip> ExtraHoverTips =>
         [HoverTipFactory.FromPower<XuShiYinPower>()];
@@ -292,7 +255,7 @@ public class ZhuiXingHe() : DongmingCard(
         await PowerCmd.Apply<XuShiYinPower>(
             choiceContext, Owner.Creature, marks, Owner.Creature, this);
         List<CardModel> candidates = PileType.Draw.GetPile(Owner).Cards
-            .Where(MoonlightMechanics.IsCursedCard)
+            .Where(card => card.Type == CardType.Curse)
             .ToList();
         if (candidates.Count > 0)
         {
@@ -324,7 +287,10 @@ public class ZhuiXingHe() : DongmingCard(
     {
         DynamicVars.Damage.UpgradeValueBy(4m);
         DynamicVars["XuShiYinPower"].UpgradeValueBy(1m);
+        DynamicVars.Cards.UpgradeValueBy(1m);
     }
 }
 
 
+
+#pragma warning restore STS001

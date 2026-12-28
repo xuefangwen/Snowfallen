@@ -2,6 +2,11 @@ using System.Reflection;
 using Godot;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Entities.Cards;
+using MegaCrit.Sts2.Core.Entities.Players;
+using MegaCrit.Sts2.Core.Entities.UI;
+using MegaCrit.Sts2.Core.Helpers;
+using MegaCrit.Sts2.addons.mega_text;
+using SnowfallenMod.DongmingCode.Mechanics;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Nodes.Cards;
 using SnowfallenMod.DongmingCode.Cards;
@@ -43,5 +48,48 @@ public static class DongmingCardMoonlightVisualPatch
             label.Text = label.Text.Replace(VanillaStarIcon, MoonIcon);
         }
     }
+}
+
+[HarmonyPatch(typeof(NCard), "UpdateStarCostVisuals")]
+internal static class DongmingMoonlightCostVisualPatch
+{
+    private static readonly FieldInfo LabelField = AccessTools.Field(typeof(NCard), "_starLabel");
+    private static readonly FieldInfo IconField = AccessTools.Field(typeof(NCard), "_starIcon");
+    private static readonly FieldInfo UnplayableField = AccessTools.Field(typeof(NCard), "_unplayableStarIcon");
+    private static readonly FieldInfo PretendField = AccessTools.Field(typeof(NCard), "_pretendCardCanBePlayed");
+
+    internal static void Postfix(NCard __instance, PileType pileType)
+    {
+        if (__instance.Model is not DongmingCard moon || !moon.HasMoonlightCost ||
+            __instance.Visibility != ModelVisibility.Visible) return;
+        if (LabelField.GetValue(__instance) is not MegaLabel label ||
+            IconField.GetValue(__instance) is not TextureRect icon) return;
+        int cost = moon.GetMoonlightCostWithModifiers();
+        label.SetTextAutoSize(moon.HasMoonlightCostX ? "X" : cost.ToString());
+        icon.Visible = true;
+        icon.Texture = ResourceLoader.Load<Texture2D>("res://Snowfallen/Images/Charui/Moonlight/moon_text_icon.png");
+        bool inHand = pileType == PileType.Hand && moon.IsMutable && moon.Owner?.PlayerCombatState is not null;
+        bool insufficient = inHand && cost > MoonlightMechanics.Amount(moon.Owner);
+        bool pretend = (bool)PretendField.GetValue(__instance)!;
+        Color color = insufficient && !pretend ? StsColors.red :
+            inHand && cost < moon.CanonicalMoonlightCost ? StsColors.green : StsColors.cream;
+        Color outline = insufficient && !pretend ? StsColors.unplayableEnergyCostOutline :
+            inHand && cost < moon.CanonicalMoonlightCost ? StsColors.energyGreenOutline : StsColors.defaultStarCostOutline;
+        label.AddThemeColorOverride("font_color", color);
+        label.AddThemeColorOverride("font_outline_color", outline);
+        if (UnplayableField.GetValue(__instance) is TextureRect unplayable)
+        {
+            unplayable.Texture = icon.Texture;
+            unplayable.Visible = inHand && !moon.CanPlay(out var reason, out _) &&
+                (reason & (UnplayableReason.EnergyCostTooHigh | UnplayableReason.StarCostTooHigh)) == 0;
+        }
+    }
+}
+
+[HarmonyPatch(typeof(NCard), "UpdateStarCostText")]
+internal static class DongmingMoonlightCostTextPatch
+{
+    private static void Postfix(NCard __instance) =>
+        DongmingMoonlightCostVisualPatch.Postfix(__instance, __instance.DisplayingPile);
 }
 

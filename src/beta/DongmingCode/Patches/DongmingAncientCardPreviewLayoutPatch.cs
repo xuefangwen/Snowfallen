@@ -8,7 +8,8 @@ using SnowfallenMod.DongmingCode.Cards;
 
 namespace SnowfallenMod.DongmingCode.Patches;
 
-[HarmonyPatch(typeof(NHoverTipSet), nameof(NHoverTipSet.SetAlignment))]
+[HarmonyPatch(typeof(NHoverTipSet), nameof(NHoverTipSet.SetAlignment),
+    new[] { typeof(Control), typeof(HoverTipAlignment) })]
 public static class DongmingAncientCardPreviewLayoutPatch
 {
     private static readonly FieldInfo TextContainer = AccessTools.Field(typeof(NHoverTipSet), "_textHoverTipContainer");

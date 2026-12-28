@@ -1,3 +1,5 @@
+#pragma warning disable STS001 // The upstream analyzer derives keys from class names and does not honor BaseLib CustomID.
+// Explicit IDs are checked against cards.json by tools/validate_card_ids.py.
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
@@ -7,6 +9,7 @@ using SnowfallenMod.SnowfallenCode.Mechanics;
 
 namespace SnowfallenMod.SnowfallenCode.Cards;
 
+[BaseLib.Utils.Attributes.CustomID("SNOWFALLENMOD-XUE_FANG_SHI_XIN")]
 public class PickUpFirewood() : SnowfallenCard(
     0,
     CardType.Skill,
@@ -44,3 +47,5 @@ public class PickUpFirewood() : SnowfallenCard(
     }
 }
 
+
+#pragma warning restore STS001
